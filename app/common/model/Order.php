@@ -6,6 +6,7 @@ declare (strict_types = 1);
 
 namespace app\common\model;
 
+use mks\util\HtmlSanitizer;
 use think\model\concern\SoftDelete;
 
 class Order extends BaseModel
@@ -27,4 +28,14 @@ class Order extends BaseModel
     public const ST_SUCCESS    = 3;   // 交易成功
     public const ST_CANCEL     = 4;   // 取消交易
     public const ST_REFUNDED   = 5;   // 已经退款
+
+    public function getRechargeUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
+    }
+
+    public function setRechargeUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
+    }
 }

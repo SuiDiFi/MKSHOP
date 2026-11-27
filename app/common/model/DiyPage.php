@@ -8,6 +8,8 @@ declare (strict_types = 1);
 
 namespace app\common\model;
 
+use mks\util\HtmlSanitizer;
+
 class DiyPage extends BaseModel
 {
     protected $name = 'diy_page';
@@ -87,5 +89,52 @@ class DiyPage extends BaseModel
         $raw = (string) ($this->getAttr('value') ?? '');
         $data = json_decode($raw !== '' ? $raw : '[]', true);
         return is_array($data) ? $data : [];
+    }
+
+    public function getValueAttr($value): string
+    {
+        return self::encodeComponents(self::decodeComponents($value));
+    }
+
+    public function setValueAttr($value): string
+    {
+        return self::encodeComponents(self::decodeComponents($value));
+    }
+
+    private static function decodeComponents($value): array
+    {
+        if (is_array($value)) {
+            return $value;
+        }
+        $data = json_decode((string) $value, true);
+        return is_array($data) ? $data : [];
+    }
+
+    private static function encodeComponents(array $components): string
+    {
+        return json_encode(
+            self::sanitizeComponents($components),
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE
+        ) ?: '[]';
+    }
+
+    private static function sanitizeComponents(array $values, int $depth = 0): array
+    {
+        if ($depth >= 64) {
+            return [];
+        }
+        foreach ($values as $key => $value) {
+            if (is_array($value)) {
+                $values[$key] = self::sanitizeComponents($value, $depth + 1);
+            } elseif (is_string($value)) {
+                $field = strtolower((string) $key);
+                if ($field === 'html') {
+                    $values[$key] = HtmlSanitizer::clean($value);
+                } elseif (in_array($field, ['url', 'src', 'href', 'img', 'icon'], true)) {
+                    $values[$key] = HtmlSanitizer::safeUrl($value);
+                }
+            }
+        }
+        return $values;
     }
 }

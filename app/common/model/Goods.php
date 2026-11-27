@@ -6,6 +6,7 @@ declare (strict_types = 1);
 
 namespace app\common\model;
 
+use mks\util\HtmlSanitizer;
 use think\model\concern\SoftDelete;
 
 class Goods extends BaseModel
@@ -28,5 +29,55 @@ class Goods extends BaseModel
         $ids = is_array($value) ? $value : explode(',', (string) $value);
         $ids = array_values(array_unique(array_filter(array_map('intval', $ids), fn ($v) => $v > 0)));
         return implode(',', $ids);
+    }
+
+    public function getGoodsInfoAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function setGoodsInfoAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function getGoodsNoticeAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function setGoodsNoticeAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function getOrderNoticeAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function setOrderNoticeAttr($value): string
+    {
+        return HtmlSanitizer::clean((string) $value);
+    }
+
+    public function getRechargeUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
+    }
+
+    public function setRechargeUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
+    }
+
+    public function getDemoUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
+    }
+
+    public function setDemoUrlAttr($value): string
+    {
+        return HtmlSanitizer::safeUrl((string) $value);
     }
 }
