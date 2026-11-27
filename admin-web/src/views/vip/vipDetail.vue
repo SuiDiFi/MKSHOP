@@ -160,8 +160,8 @@
     </el-tabs>
 
     <!-- 商品定价弹窗 -->
-    <el-dialog v-model="priceVisible" title="商品级定价" width="420px" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="priceVisible" title="商品级定价" width="500px" append-to-body>
+      <el-form label-width="80px">
         <el-form-item label="商品"><span>{{ priceGoods.goods_name }}</span></el-form-item>
         <el-form-item label="基准价"><span>{{ priceGoods.base_price }}</span></el-form-item>
         <el-form-item label="定价方式">
@@ -177,20 +177,20 @@
       </el-form>
       <template #footer>
         <el-button @click="priceVisible = false">取消</el-button>
-        <el-button type="primary" @click="savePrice">保存</el-button>
+        <el-button type="primary" @click="savePrice">确定</el-button>
       </template>
     </el-dialog>
 
     <!-- 域名弹窗 -->
-    <el-dialog v-model="domainVisible" title="域名绑定" width="460px" append-to-body>
-      <el-form label-width="90px">
+    <el-dialog v-model="domainVisible" title="域名绑定" width="500px" append-to-body>
+      <el-form label-width="80px">
         <el-form-item label="域名"><el-input v-model="domainForm.url" placeholder="如 shop.example.com" /></el-form-item>
         <el-form-item label="PC模板"><el-input v-model="domainForm.template_pc" /></el-form-item>
         <el-form-item label="H5模板"><el-input v-model="domainForm.template" /></el-form-item>
       </el-form>
       <template #footer>
         <el-button @click="domainVisible = false">取消</el-button>
-        <el-button type="primary" @click="saveDomain">保存</el-button>
+        <el-button type="primary" @click="saveDomain">确定</el-button>
       </template>
     </el-dialog>
   </el-dialog>

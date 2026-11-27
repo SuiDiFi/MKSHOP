@@ -97,8 +97,8 @@
     </mks-page>
 
     <!-- 新增/编辑 -->
-    <el-dialog v-model="formVisible" :title="form.id ? '编辑管理员' : '新增管理员'" width="480px">
-      <el-form :model="form" label-width="90px">
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑管理员' : '新增管理员'" width="500px">
+      <el-form :model="form" label-width="80px">
         <el-form-item label="账号" required>
           <el-input v-model="form.username" :disabled="!!form.id" />
         </el-form-item>
@@ -120,7 +120,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 </template>

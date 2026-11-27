@@ -68,8 +68,8 @@
     </mks-page>
 
     <!-- 新建/编辑 -->
-    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑分站' : '新建分站'" width="480px">
-      <el-form label-width="90px">
+    <el-dialog v-model="dialogVisible" :title="form.id ? '编辑分站' : '新建分站'" width="500px">
+      <el-form label-width="80px">
         <el-form-item v-if="!form.id" label="分站主UID">
           <el-input-number v-model="form.uid" :min="10000" style="width: 100%" />
         </el-form-item>
@@ -104,7 +104,7 @@
       </el-form>
       <template #footer>
         <el-button @click="dialogVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 

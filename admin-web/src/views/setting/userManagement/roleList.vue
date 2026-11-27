@@ -38,8 +38,8 @@
     </mks-page>
 
     <!-- 角色表单 -->
-    <el-dialog v-model="formVisible" :title="form.id ? '编辑角色' : '新增角色'" width="460px">
-      <el-form :model="form" label-width="90px">
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑角色' : '新增角色'" width="500px">
+      <el-form :model="form" label-width="80px">
         <el-form-item label="角色名称" required><el-input v-model="form.name" /></el-form-item>
         <el-form-item label="角色标识"><el-input v-model="form.value" placeholder="如 Admin（super 为超管）" /></el-form-item>
         <el-form-item label="备注"><el-input v-model="form.mark" /></el-form-item>
@@ -47,7 +47,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 

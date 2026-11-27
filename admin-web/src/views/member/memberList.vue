@@ -87,8 +87,8 @@
     </mks-page>
 
     <!-- 新增/编辑 -->
-    <el-dialog v-model="formVisible" :title="form.id ? '编辑会员' : '新增会员'" width="520px">
-      <el-form label-width="90px">
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑会员' : '新增会员'" width="500px">
+      <el-form label-width="80px">
         <el-form-item v-if="!form.id" label="账号" required><el-input v-model="form.username" /></el-form-item>
         <el-form-item v-if="!form.id" label="密码" required>
           <el-input v-model="form.password" type="password" show-password placeholder="至少 6 位" />
@@ -111,7 +111,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 

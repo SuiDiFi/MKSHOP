@@ -55,8 +55,8 @@
       </el-table>
     </mks-page>
 
-    <el-dialog v-model="formVisible" :title="form.id ? '编辑分类' : '新增分类'" width="520px">
-      <el-form :model="form" label-width="90px">
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑分类' : '新增分类'" width="500px">
+      <el-form :model="form" label-width="80px">
         <el-form-item label="上级分类">
           <el-tree-select v-model="form.pid" :data="tree" check-strictly clearable
             node-key="id" :props="{ label: 'name', value: 'id', children: 'children' }"
@@ -76,7 +76,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 </template>

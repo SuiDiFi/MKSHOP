@@ -52,13 +52,13 @@
       </el-table>
     </mks-page>
 
-    <el-dialog v-model="formVisible" :title="form.id ? '编辑等级' : '新增等级'" width="560px">
-      <el-form label-width="120px">
+    <el-dialog v-model="formVisible" :title="form.id ? '编辑等级' : '新增等级'" width="500px">
+      <el-form label-width="80px">
         <el-form-item label="等级名称" required><el-input v-model="form.name" /></el-form-item>
-        <el-form-item label="升级门槛金额">
+        <el-form-item label="升级门槛">
           <el-input-number v-model="form.amount" :min="0" :precision="2" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="折扣率%(pay_rate)">
+        <el-form-item label="折扣率(%)">
           <el-input-number v-model="form.pay_rate" :min="0" :max="100" :precision="2" style="width: 100%" />
         </el-form-item>
         <el-form-item label="一级佣金%">
@@ -67,7 +67,7 @@
         <el-form-item label="二级佣金%">
           <el-input-number v-model="form.two_rate" :min="0" :max="100" style="width: 100%" />
         </el-form-item>
-        <el-form-item label="升级所需邀请人数">
+        <el-form-item label="邀请人数">
           <el-input-number v-model="form.invite_num" :min="0" style="width: 100%" />
         </el-form-item>
         <el-form-item label="默认等级">
@@ -83,7 +83,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 </template>

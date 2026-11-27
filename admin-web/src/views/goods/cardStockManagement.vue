@@ -128,8 +128,8 @@
   </mks-page>
 
     <!-- 卡库表单 -->
-    <el-dialog v-model="cateFormVisible" :title="cateForm.id ? '编辑卡库' : '新增卡库'" width="540px">
-      <el-form :model="cateForm" label-width="110px">
+    <el-dialog v-model="cateFormVisible" :title="cateForm.id ? '编辑卡库' : '新增卡库'" width="500px">
+      <el-form :model="cateForm" label-width="80px">
         <el-form-item label="卡库名称" required><el-input v-model="cateForm.name" maxlength="100" /></el-form-item>
         <el-form-item label="卡密类型" required>
           <el-select v-model="cateForm.card_type" style="width: 100%">
@@ -152,7 +152,7 @@
       </el-form>
       <template #footer>
         <el-button @click="cateFormVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doCateSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doCateSave">确定</el-button>
       </template>
     </el-dialog>
 

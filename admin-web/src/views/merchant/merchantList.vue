@@ -145,8 +145,8 @@
     </mks-page>
 
     <!-- 新增商户 -->
-    <el-dialog v-model="createVisible" title="新增商户" width="560px">
-      <el-form :model="createForm" label-width="90px">
+    <el-dialog v-model="createVisible" title="新增商户" width="500px">
+      <el-form :model="createForm" label-width="80px">
         <el-form-item label="绑定会员" required>
           <el-select v-model="createForm.uid" filterable remote :remote-method="searchMembers"
             placeholder="输入账号/昵称/手机号搜索" style="width: 100%">
@@ -167,8 +167,8 @@
     </el-dialog>
 
     <!-- 编辑商户 -->
-    <el-dialog v-model="editVisible" title="编辑商户" width="560px">
-      <el-form :model="editForm" label-width="90px">
+    <el-dialog v-model="editVisible" title="编辑商户" width="500px">
+      <el-form :model="editForm" label-width="80px">
         <el-form-item label="店铺名"><el-input v-model="editForm.name" maxlength="100" /></el-form-item>
         <el-form-item label="Logo"><el-input v-model="editForm.logo" /></el-form-item>
         <el-form-item label="联系人"><el-input v-model="editForm.contact" /></el-form-item>
@@ -177,7 +177,7 @@
       </el-form>
       <template #footer>
         <el-button @click="editVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="submitEdit">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="submitEdit">确定</el-button>
       </template>
     </el-dialog>
 

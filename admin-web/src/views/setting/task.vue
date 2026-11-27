@@ -37,7 +37,7 @@
     </mks-page>
 
     <el-dialog v-model="formVisible" :title="form.id ? '编辑任务' : '新增任务'" width="500px">
-      <el-form :model="form" label-width="100px">
+      <el-form :model="form" label-width="80px">
         <el-form-item label="任务标题" required><el-input v-model="form.title" /></el-form-item>
         <el-form-item label="任务标识" required>
           <el-select v-model="form.name" filterable allow-create placeholder="选择或输入标识">
@@ -49,7 +49,7 @@
       </el-form>
       <template #footer>
         <el-button @click="formVisible = false">取消</el-button>
-        <el-button type="primary" :loading="saving" @click="doSave">保存</el-button>
+        <el-button type="primary" :loading="saving" @click="doSave">确定</el-button>
       </template>
     </el-dialog>
 </template>
