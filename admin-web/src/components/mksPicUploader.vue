@@ -44,6 +44,7 @@ const emit = defineEmits(['update:modelValue']);
 const list = computed(() => (Array.isArray(props.modelValue) ? props.modelValue : []));
 const previewList = computed(() => list.value);
 const uploading = ref(0);
+const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 function commit(next) {
   emit('update:modelValue', next.slice(0, props.max));
@@ -66,6 +67,10 @@ function move(i, delta) {
 
 async function doUpload(options) {
   if (list.value.length + uploading.value >= props.max) return;
+  if (options.file.size > MAX_UPLOAD_BYTES) {
+    ElMessage.error('图片不能超过 50MB');
+    return;
+  }
   uploading.value += 1;
   const fd = new FormData();
   fd.append('file', options.file);

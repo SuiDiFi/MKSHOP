@@ -18,7 +18,15 @@ class FileController extends Base
     {
         $file = $this->request->file('file');
         if ($file === null) {
-            return $this->fail('请选择文件');
+            $error = (int) ($_FILES['file']['error'] ?? UPLOAD_ERR_NO_FILE);
+            $message = match ($error) {
+                UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => '上传文件超过大小限制',
+                UPLOAD_ERR_PARTIAL => '上传中断，请重试',
+                UPLOAD_ERR_NO_TMP_DIR, UPLOAD_ERR_CANT_WRITE => '服务器上传目录不可写',
+                UPLOAD_ERR_EXTENSION => '服务器未允许该上传方式',
+                default => '请选择文件',
+            };
+            return $this->fail($message);
         }
         $dir   = (string) $this->request->param('dir', 'file');
         $saved = Upload::save($file, $dir);

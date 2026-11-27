@@ -21,6 +21,19 @@ RUN set -eux; \
     docker-php-ext-enable swoole; \
     apk del .swdeps
 
+# §5.7 运行基线：50MiB 文件 + multipart 余量；zzz- 确保覆盖旧镜像可能注入的 zz-opcache-off.ini。
+RUN printf '%s\n' \
+    'upload_max_filesize = 50M' \
+    'post_max_size = 55M' \
+    'max_execution_time = 120' \
+    'max_input_time = 120' \
+    'memory_limit = 256M' \
+    'opcache.enable = 1' \
+    'opcache.enable_cli = 0' \
+    'opcache.validate_timestamps = 1' \
+    'opcache.revalidate_freq = 0' \
+    > /usr/local/etc/php/conf.d/zzz-mkshop-runtime.ini
+
 # Composer 国内加速（海外服务器可移除）
 RUN composer config -g repos.packagist composer https://mirrors.aliyun.com/composer/
 
