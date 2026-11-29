@@ -51,19 +51,26 @@
             <div>该渠道下无可见菜单</div>
           </div>
           <template v-else>
-            <!-- 渠道标题分隔线：对方二级列顶部有 el-divider 带文字 -->
-            <el-divider v-if="needHeadDivider" content-position="left" class="mks-divider">
+            <!-- 渠道标题：使用轻量分组标题，避免 el-divider 在快速切换时重复挂载 -->
+            <div v-if="needHeadDivider" class="menu-section-title">
               {{ active?.title || '' }}
-            </el-divider>
-            <div v-for="(it, i) in items" :key="it.path + i">
-              <el-divider v-if="it.type === 'divider'" content-position="left" class="mks-divider">
+            </div>
+            <template v-for="it in items" :key="`${it.type}:${it.path || it.title}`">
+              <div v-if="it.type === 'divider'" class="menu-section-title">
                 {{ it.title }}
-              </el-divider>
-              <div v-else class="menu-item" :class="{ 'is-active': isActive(it) }" @click="go(it.path)">
+              </div>
+              <div
+                v-else
+                class="menu-item"
+                :class="{ 'is-active': isActive(it) }"
+                :title="it.title"
+                role="menuitem"
+                @click.stop="go(it.path)"
+              >
                 <mks-icon v-if="it.icon" :name="it.icon" :size="16" class="menu-icon" />
                 <span class="menu-title">{{ it.title }}</span>
               </div>
-            </div>
+            </template>
           </template>
         </el-scrollbar>
       </div>
@@ -262,29 +269,31 @@ function go(path) {
   width: var(--mks-column-w);
 }
 .column-menu :deep(.el-scrollbar__view) {
-  padding: 6px 0;
+  padding: 6px 0 12px;
 }
-.mks-divider {
-  margin: 10px 0 6px;
-}
-.mks-divider :deep(.el-divider__text) {
+.menu-section-title {
+  padding: 10px 16px 6px;
   font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
   color: var(--mks-text-placeholder);
-  background: var(--mks-bg-side);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .menu-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: var(--mks-menu-item-h);
-  padding: 0 16px;
+  height: 42px;
+  margin: 2px 8px;
+  padding: 0 10px;
+  border-radius: 6px;
   font-size: var(--mks-font-size);
   color: var(--mks-side-text);
   cursor: pointer;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  transition: 0.2s;
+  transition: color 0.2s, background 0.2s;
 }
 .menu-item:hover {
   color: var(--mks-primary);
@@ -297,5 +306,12 @@ function go(path) {
 }
 .menu-icon {
   flex: none;
+}
+.menu-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 </style>

@@ -38,10 +38,18 @@ export function visibleMenus(menus) {
  * 修正点：顶级「首页」path='/' 不能当垃圾过滤掉，否则横向/纵向布局会丢失首页入口
  */
 export function navMenus(menus) {
-  return visibleMenus(menus).filter((m) => {
-    if (m.component && m.component !== 'Layout') return true;
-    return visibleMenus(m.children || []).length > 0;
-  });
+  const seen = new Set();
+  return visibleMenus(menus)
+    .filter((m) => {
+      if (m.component && m.component !== 'Layout') return true;
+      return visibleMenus(m.children || []).length > 0;
+    })
+    .filter((m) => {
+      const key = joinPath('', m.path);
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
 }
 
 /**
@@ -85,24 +93,38 @@ export function activePathOf(route, pathMap = {}) {
  */
 export function groupItems(group, basePath) {
   const items = [];
-  for (const c of visibleMenus(group?.children || [])) {
-    const cPath = joinPath(basePath, c.path);
-    const grand = visibleMenus(c.children || []);
-    if (grand.length) {
-      items.push({ type: 'divider', title: c.title });
-      for (const g3 of grand) {
-        items.push({
-          type: 'item',
-          title: g3.title,
-          icon: g3.icon || c.icon,
-          path: joinPath(cPath, g3.path),
-          menuId: g3.id,
-        });
+  const seenItems = new Set();
+  const seenDividers = new Set();
+
+  const walk = (nodes, parentPath, parentIcon) => {
+    for (const node of visibleMenus(nodes)) {
+      const nodePath = joinPath(parentPath, node.path);
+      const children = visibleMenus(node.children || []);
+      const title = node.title || node.name;
+      if (children.length) {
+        const dividerKey = `${nodePath}:${title}`;
+        if (!seenDividers.has(dividerKey)) {
+          seenDividers.add(dividerKey);
+          items.push({ type: 'divider', title, path: nodePath, menuId: node.id });
+        }
+        walk(children, nodePath, node.icon || parentIcon);
+        continue;
       }
-    } else {
-      items.push({ type: 'item', title: c.title, icon: c.icon, path: cPath, menuId: c.id });
+
+      // 菜单表存在同 path 的隐藏副本/遗留行；按绝对路径去重，避免二级栏重复渲染。
+      if (seenItems.has(nodePath)) continue;
+      seenItems.add(nodePath);
+      items.push({
+        type: 'item',
+        title,
+        icon: node.icon || parentIcon,
+        path: nodePath,
+        menuId: node.id,
+      });
     }
-  }
+  };
+
+  walk(group?.children || [], basePath, group?.icon);
   return items;
 }
 
