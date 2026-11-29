@@ -591,8 +591,8 @@ async function openDetail(row) {
   logTotal.value = 0;
   logsLoaded.value = false;
   logError.value = '';
-  handleForm.admin_mark = order.admin_mark || '';
-  handleForm.recharge_hints = order.recharge_hints || '';
+    handleForm.admin_mark = order.admin_mark || '';
+    handleForm.recharge_hints = order.recharge_hints || '';
   detail.value = { order, logs: [], cards: cards.data || [] };
   detailResetKey.value++;
   detailVisible.value = true;
@@ -607,12 +607,9 @@ async function saveHandle() {
   if (!detailOrder.value.id || handleSaving.value) return;
   handleSaving.value = true;
   try {
-    if (handleForm.admin_mark !== (detailOrder.value.admin_mark || '')) {
-      await orderModify(detailOrder.value.id, 'admin_mark', handleForm.admin_mark);
-    }
-    if (handleForm.recharge_hints !== (detailOrder.value.recharge_hints || '')) {
-      await orderModify(detailOrder.value.id, 'recharge_hints', handleForm.recharge_hints);
-    }
+    // 两个字段都显式提交，确保清空字符串也能到达后端，避免“假成功”。
+    await orderModify(detailOrder.value.id, 'admin_mark', handleForm.admin_mark);
+    await orderModify(detailOrder.value.id, 'recharge_hints', handleForm.recharge_hints);
     ElMessage.success('处理信息已保存');
     await refreshDetail(detailRow.value);
     load();
@@ -633,7 +630,7 @@ function copyCards() {
 
 async function afterOrderAction(row) {
   load();
-  if (detailVisible.value && detailRow.value?.id === row.id) await refreshDetail(row);
+    if (detailVisible.value && detailRow.value?.id === row.id) await refreshDetail(row);
 }
 
 async function doDual(row, status) {
