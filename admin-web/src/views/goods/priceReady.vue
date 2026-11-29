@@ -63,7 +63,7 @@
         <el-table-column label="权重" width="80">
           <template #default="{ row }">
             <!-- 行内快捷改值（参考侧 row.xxxEdit 机制）；加价规则含类型语义，改值走编辑弹窗 -->
-            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 58px"
+            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 58px" :loading="row.sortSaving" :disabled="row.sortSaving"
               @keyup.enter="commitInline(row, 'sort')" @blur="commitInline(row, 'sort')" />
             <span v-else class="inline-value" @click="startInline(row, 'sort')">{{ row.sort }}</span>
           </template>

@@ -38,7 +38,7 @@
         <el-table-column label="排序" width="80">
           <template #default="{ row }">
             <!-- 行内快捷改值（原常显输入框改为参考侧 row.xxxEdit 机制） -->
-            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 60px"
+            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 60px" :loading="row.sortSaving" :disabled="row.sortSaving"
               @keyup.enter="commitInline(row, 'sort')" @blur="commitInline(row, 'sort')" />
             <span v-else class="inline-value" @click="startInline(row, 'sort')">{{ row.sort }}</span>
           </template>

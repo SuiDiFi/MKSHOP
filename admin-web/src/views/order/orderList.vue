@@ -147,7 +147,7 @@
     </mks-page>
 
     <!-- 详情抽屉：1000px + 页签级懒加载（页签按数据动态显隐，无底部按钮） -->
-    <mks-detail-drawer v-model="detailVisible" title="订单信息" :tabs="detailTabs" @tab-load="onDetailTabLoad">
+    <mks-detail-drawer v-model="detailVisible" title="订单信息" :tabs="detailTabs" :reset-key="detailRow?.id" @tab-load="onDetailTabLoad">
       <template #actions>
         <el-button v-if="detailRow?.docking_info" size="small" type="primary" plain @click="doSync(detailRow)">同步订单</el-button>
         <el-button v-if="Number(detailRow?.provide_type) === 6 && Number(detailRow?.status) === 1" size="small" type="info"

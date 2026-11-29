@@ -182,7 +182,7 @@
     </el-dialog>
 
     <!-- 商户详情：1000px 抽屉 + 页签（钱包/结算各自一页，流水仍是独立抽屉） -->
-    <mks-detail-drawer v-model="detailVisible" title="商户信息" :tabs="detailTabs">
+    <mks-detail-drawer v-model="detailVisible" title="商户信息" :tabs="detailTabs" :reset-key="detailRow?.id">
       <template #actions>
         <el-button size="small" type="primary" plain @click="openFlow(detailRow)">货款流水</el-button>
       </template>

@@ -117,7 +117,7 @@
 
     <!-- 详情 -->
     <!-- 会员详情：1000px 抽屉 + 页签级懒加载（资金/佣金/订单各自一次列表请求） -->
-    <mks-detail-drawer v-model="detailVisible" title="用户信息" :tabs="detailTabs" @tab-load="onDetailTabLoad">
+    <mks-detail-drawer v-model="detailVisible" title="用户信息" :tabs="detailTabs" :reset-key="detailRow?.id" @tab-load="onDetailTabLoad">
       <template #top>
         <ul class="mks-dt-meta">
           <li>余额<b>{{ money(detail?.balance) }}</b></li>

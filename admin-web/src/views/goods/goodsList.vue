@@ -88,7 +88,7 @@
         <el-table-column label="排序" width="72">
           <template #default="{ row }">
             <!-- 行内快捷改值（参考侧 row.xxxEdit 机制：非编辑态不插输入框） -->
-            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 58px"
+            <el-input v-if="row.sortEdit" v-model="row.sortDraft" v-focus size="small" style="width: 58px" :loading="row.sortSaving" :disabled="row.sortSaving"
               @keyup.enter="commitInline(row, 'sort')" @blur="commitInline(row, 'sort')" />
             <span v-else class="inline-value" @click="startInline(row, 'sort')">{{ row.sort }}</span>
           </template>
@@ -133,7 +133,7 @@
             <!-- 双段胶囊（对齐对方：dark+light 各 20px 高 12px padding0 5px，库存按 warn_num 预警切色） -->
             <div class="cap-line">
               <template v-if="row.real_priceEdit">
-                <el-input v-model="row.real_priceDraft" v-focus size="small" style="width: 110px"
+                <el-input v-model="row.real_priceDraft" v-focus size="small" style="width: 110px" :loading="row.real_priceSaving" :disabled="row.real_priceSaving"
                   @keyup.enter="commitInline(row, 'real_price')" @blur="commitInline(row, 'real_price')" />
               </template>
               <template v-else>
@@ -148,7 +148,7 @@
             </div>
             <div class="cap-line">
               <template v-if="row.stock_numEdit">
-                <el-input v-model="row.stock_numDraft" v-focus size="small" style="width: 110px"
+                <el-input v-model="row.stock_numDraft" v-focus size="small" style="width: 110px" :loading="row.stock_numSaving" :disabled="row.stock_numSaving"
                   @keyup.enter="commitInline(row, 'stock_num')" @blur="commitInline(row, 'stock_num')" />
               </template>
               <template v-else>

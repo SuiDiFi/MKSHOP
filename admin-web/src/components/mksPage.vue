@@ -1,5 +1,5 @@
 <template>
-  <div class="mks-page">
+  <div class="mks-page" :class="{ 'is-compact': compact }">
     <!-- 引导条（对方每个业务列表都有：el-alert--success is-light + 快捷入口内链） -->
     <el-alert v-if="$slots.alert" type="success" :closable="true" show-icon class="mks-guide">
       <template #title><slot name="alert" /></template>
@@ -34,6 +34,9 @@ defineProps({
 <style scoped>
 .mks-page {
   min-height: 100%;
+}
+.mks-page.is-compact .mks-card {
+  padding: 8px 12px 12px;
 }
 .mks-guide {
   margin-bottom: 12px;

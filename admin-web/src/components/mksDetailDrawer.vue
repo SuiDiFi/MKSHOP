@@ -16,7 +16,12 @@
       <el-tab-pane v-for="t in tabs" :key="t.name" :label="t.label" :name="t.name">
         <!-- 首次激活才渲染，对齐对方"页签级懒加载" -->
         <template v-if="visited.has(t.name)">
-          <slot :name="t.name" :tab="t" />
+          <div v-if="tabStates[t.name]?.loading" class="mks-drawer-state">加载中...</div>
+          <div v-else-if="tabStates[t.name]?.error" class="mks-drawer-state">
+            <span>{{ tabStates[t.name].error }}</span>
+            <el-button link type="primary" @click="retryTab(t.name)">重试</el-button>
+          </div>
+          <slot v-else :name="t.name" :tab="t" />
         </template>
       </el-tab-pane>
     </el-tabs>
@@ -36,6 +41,8 @@ const props = defineProps({
   title: { type: String, default: '详情' },
   size: { type: String, default: '1000px' },
   tabs: { type: Array, default: () => [] },
+  resetKey: { type: [String, Number], default: '' },
+  tabStates: { type: Object, default: () => ({}) },
 });
 const emit = defineEmits(['update:modelValue', 'update:active', 'tab-load']);
 
@@ -52,13 +59,32 @@ function touch(name) {
   emit('tab-load', name);
 }
 
+function retryTab(name) {
+  if (!name) return;
+  visited.value.add(name);
+  emit('tab-load', name);
+}
+
+function resetState() {
+  visited.value = new Set();
+  active.value = props.active || props.tabs[0]?.name || '';
+  if (props.modelValue) touch(active.value);
+}
+
 watch(
   () => props.modelValue,
   (open) => {
-    if (!open) return;
+    if (!open) {
+      visited.value = new Set();
+      return;
+    }
     if (!props.tabs.some((t) => t.name === active.value)) active.value = props.tabs[0]?.name || '';
     touch(active.value);
   }
+);
+watch(
+  () => props.resetKey,
+  () => resetState()
 );
 watch(active, (name) => {
   emit('update:active', name);
@@ -97,6 +123,14 @@ watch(() => props.active, (name) => {
 }
 .mks-detail-drawer .el-tabs__header {
   margin-bottom: 12px;
+}
+.mks-drawer-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 120px;
+  color: var(--mks-text-secondary);
 }
 /* 页头主信息区（图 + 单号 + 复制） */
 .mks-dt-head {

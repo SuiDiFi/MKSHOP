@@ -92,37 +92,7 @@ a {
   margin-bottom: 0;
 }
 
-/* ── 查询区（默认 5 项，展开/合并）───────────────────── */
-.mks-query-form {
-  padding: 16px 16px 4px;
-  margin-bottom: 12px;
-  background: var(--mks-bg-white);
-  border: 1px solid var(--mks-border-light);
-  border-radius: var(--mks-radius-panel);
-}
-.mks-query-form .el-form-item {
-  margin-right: 12px;
-  margin-bottom: 12px;
-}
-.mks-query-form .el-form-item__label {
-  font-size: var(--mks-font-size);
-  color: var(--mks-text-secondary);
-}
-.mks-fold-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-size: var(--mks-font-size);
-  color: var(--mks-primary);
-  cursor: pointer;
-  user-select: none;
-}
-.mks-fold-btn i {
-  transition: transform 0.3s;
-}
-.mks-fold-btn.is-open i {
-  transform: rotate(180deg);
-}
+/* ── 查询区样式统一由 components/mksQueryForm.vue 维护 ── */
 
 /* ── 工具栏：统一左上 ───────────────────────────────── */
 .toolbar,
@@ -170,7 +140,7 @@ a {
   border-color: var(--mks-primary);
 }
 
-/* ── 表格规范（纵向节奏对齐对方：表头 51px、数据行 ≈64px）─── */
+/* ── 表格规范（商品/订单目标行高 82px）─── */
 .el-table {
   font-size: var(--mks-font-size-table);
   color: var(--mks-text-regular);
@@ -183,11 +153,14 @@ a {
   font-weight: 700;
 }
 .el-table td.el-table__cell {
-  padding: 14px 0;
+  padding: 8px 0;
+}
+.el-table__row {
+  height: 82px;
 }
 .el-table .cell {
   padding: 0 10px;
-  line-height: 22px;
+  line-height: 24px;
 }
 .el-table__row .el-button--text {
   padding: 2px 4px;
@@ -211,7 +184,17 @@ a {
 }
 .el-pagination {
   --el-pagination-button-height: 28px;
-  font-size: var(--mks-font-size-input);
+  font-size: 13px;
+}
+.el-pagination .btn-prev,
+.el-pagination .btn-next,
+.el-pagination .el-pager li {
+  width: 30px;
+  min-width: 30px;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 2px;
+  font-size: 13px;
 }
 
 /* ── 空状态（对方用插画而非"暂无数据"文字）──────────── */
@@ -332,4 +315,10 @@ a {
 }
 .inline-value {
   cursor: pointer;
+}
+.inline-value:hover {
+  color: var(--mks-primary);
+}
+.el-input.is-loading .el-input__wrapper {
+  box-shadow: 0 0 0 1px var(--mks-primary) inset;
 }

@@ -75,7 +75,7 @@
     </mks-page>
 
     <!-- 详情抽屉：1000px + 页签（售后信息 / 关联订单），处理动作在页头 -->
-    <mks-detail-drawer v-model="detailVisible" title="售后信息" :tabs="detailTabs">
+    <mks-detail-drawer v-model="detailVisible" title="售后信息" :tabs="detailTabs" :reset-key="detailRow?.id">
       <template #actions>
         <el-button v-if="Number(detailRow?.status) === 1" size="small" type="primary" plain @click="openHandle(detailRow)">处理售后</el-button>
         <el-popconfirm v-if="Number(detailRow?.status) === 1" title="撤销售后并退款？" width="200" @confirm="doCancel(detailRow)">
