@@ -390,6 +390,15 @@
 * **本地证据**：构造隐藏重复菜单与三级菜单的断言输出 `MENU_DEDUPE_PASS`；Vite 生产构建通过；`git diff --check` 通过；代码提交 `4983356`。
 * **生产部署（2026-11-29）**：旧产物备份为 `public/admin-web.bak-nav-20261129235609`；`/admin-web/`、新入口 `assets/index-cXhOGwu7.js`、`/healthz` 均返回 200，后台无 token API 返回 401。自动浏览器视觉复查因当前会话 Browser 代理被禁用未执行，需刷新页面人工确认。
 
+### 5.13 第十二轮：通用列表与交互载体收口（A1，2026-11-30 已部署）
+
+* **查询区**：[mksQueryForm.vue](../admin-web/src/components/mksQueryForm.vue) 统一 label 100px、item 316px、间距 12px；`#short` 默认只显示前 3 项，展开后显示全部高频项与 `#more`，操作按钮独立自适应宽度。
+* **表格与分页**：[main.css](../admin-web/src/styles/main.css) 统一数据行目标 82px、单元格 padding 8px 0、单元格行高 24px；页码格 30×28、13px、radius 2px。
+* **行内编辑**：[inlineEdit.js](../admin-web/src/utils/inlineEdit.js) 增加排序/库存/售价校验、提交中防重、失败保留编辑态和用户输入、成功局部更新；商品、分类、参数模板、定价模板接入 loading/disabled。
+* **详情抽屉**：[mksDetailDrawer.vue](../admin-web/src/components/mksDetailDrawer.vue) 新增 `resetKey` 和 `tabStates`，支持切换实体重置懒加载、加载/错误态与重试；订单、会员、售后、商户详情已传实体 ID。
+* **本地证据**：`A1_STATIC_PASS`；Vite 生产构建通过；代码提交 `afedb45`。
+* **生产验收（2026-11-30）**：旧产物备份 `public/admin-web.bak-a1-20261130004127`；后台入口、新入口 `assets/index-oOuPwW1e.js`、`/healthz` 均 200，无 token API 401；浏览器 4/4 通过（默认 3 项/展开合并、非法值保留、有效保存、抽屉换实体重置、82px 行高与分页无重叠）。
+
 
 
 
