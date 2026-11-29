@@ -95,6 +95,9 @@ export const goodsSaveStock = (goodsId, cardCateId) =>
 export const goodsDelete = (id) => mksRequest(`/admin/goods/delete/${id}`, 'POST');
 export const goodsDestroy = (id) => mksRequest(`/admin/goods/destroy/${id}`, 'POST');
 export const goodsRestore = (id) => mksRequest(`/admin/goods/restore/${id}`, 'POST');
+export const goodsCopy = (id) => mksRequest(`/admin/goods/copy/${id}`, 'POST');
+export const goodsBatchRecycle = (ids) => mksRequest('/admin/goods/batch_recycle', 'POST', {}, { ids });
+export const goodsBatchRestore = (ids) => mksRequest('/admin/goods/batch_restore', 'POST', {}, { ids });
 export const goodsModify = (id, field, value) =>
   mksRequest(`/admin/goods/modify/${id}`, 'POST', {}, { field, value });
 export const goodsStatusType = () => mksRequest('/admin/goods/status_type', 'POST');

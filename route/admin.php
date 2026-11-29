@@ -86,6 +86,9 @@ Route::group('admin', function () {
         Route::post('goods/delete/:id', 'admin.GoodsController/delete');
         Route::post('goods/destroy/:id', 'admin.GoodsController/destroy');
         Route::post('goods/restore/:id', 'admin.GoodsController/restore');
+        Route::post('goods/copy/:id', 'admin.GoodsController/copy');
+        Route::post('goods/batch_recycle', 'admin.GoodsController/batch_recycle');
+        Route::post('goods/batch_restore', 'admin.GoodsController/batch_restore');
         Route::post('goods/modify/:id', 'admin.GoodsController/modify');
         Route::post('goods/sort', 'admin.GoodsController/sort');
         Route::post('goods/save_goods_stock', 'admin.GoodsController/save_goods_stock');

@@ -257,6 +257,77 @@ class GoodsController extends Base
     }
 
     /**
+     * 复制为新商品：只复制商品字段，不复制库存桥；副本默认下架且库存归零。
+     */
+    public function copy(int $id)
+    {
+        $row = Goods::findOrEmpty($id);
+        if ($row->isEmpty()) {
+            return $this->fail('商品不存在');
+        }
+        $data = array_intersect_key($row->toArray(), array_flip($this->crudFields));
+        $data['goods_no'] = 'G' . date('YmdHis') . random_int(100, 999);
+        $data['goods_name'] = rtrim((string) $row->getAttr('goods_name')) . '（副本）';
+        $data['status'] = 3;
+        $data['check_status'] = 0;
+        $data['stock_num'] = 0;
+        $data['virtual_num'] = 0;
+        return $this->doSave(new Goods(), $data, '复制成功');
+    }
+
+    /**
+     * 批量移入回收站。
+     */
+    public function batch_recycle()
+    {
+        return $this->batchChangeStatus(8, '批量移入回收站');
+    }
+
+    /**
+     * 批量从回收站还原。
+     */
+    public function batch_restore()
+    {
+        return $this->batchChangeStatus(1, '批量还原');
+    }
+
+    protected function batchChangeStatus(int $target, string $message)
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $this->request->param('ids', [])))));
+        if ($ids === []) {
+            return $this->fail('请选择需要操作的商品');
+        }
+        if (count($ids) > 200) {
+            return $this->fail('单次最多操作 200 个商品');
+        }
+
+        $success = 0;
+        $skipped = [];
+        Db::startTrans();
+        try {
+            foreach ($ids as $id) {
+                $query = Goods::where('id', $id);
+                if ($target === 8) {
+                    $query->where('status', '<>', 8);
+                } else {
+                    $query->where('status', 8);
+                }
+                $affected = $query->update(['status' => $target, 'status_time' => time()]);
+                if ($affected > 0) {
+                    $success++;
+                } else {
+                    $skipped[] = $id;
+                }
+            }
+            Db::commit();
+        } catch (\Throwable $e) {
+            Db::rollback();
+            return $this->fail('批量操作失败：' . $e->getMessage());
+        }
+        return $this->ok(['success' => $success, 'skipped' => $skipped], $message);
+    }
+
+    /**
      * 排序（批量：{items:[{id,sort}]}）
      */
     public function sort()
@@ -336,18 +407,25 @@ class GoodsController extends Base
      */
     public function statusCounts()
     {
+        // 角标复用列表筛选，但排除当前状态页签自身条件。
+        $query = $this->crudQuery(new Goods(), ['status']);
+        $categoryId = (int) $this->request->param('category_id', 0);
+        if ($categoryId > 0) {
+            $query->whereRaw('FIND_IN_SET(' . $categoryId . ', category_ids)');
+        }
+
         $byStatus = [];
-        foreach (Db::name('goods')->where('delete_time', 0)->field('status, COUNT(*) cnt')->group('status')->select()->toArray() as $r) {
+        foreach ((clone $query)->field('status, COUNT(*) cnt')->group('status')->select()->toArray() as $r) {
             $byStatus[(string) $r['status']] = (int) $r['cnt'];
         }
-        // 预警：开了 warn_num 且库存已低于阈值
-        $warn = Db::name('goods')->where('delete_time', 0)->where('warn_num', '>', 0)
+        $total = (clone $query)->where('status', '<>', 8)->count();
+        $recycle = (clone $query)->where('status', 8)->count();
+        $warn = (clone $query)->where('status', '<>', 8)->where('warn_num', '>', 0)
             ->whereRaw('stock_num <= warn_num')->count();
 
         return $this->ok([
-            // 全部 = 未软删商品（回收站单独计数，不混进“全部”避免角标与列表不一致）
-            'total'      => array_sum($byStatus),
-            'recycle'    => Db::name('goods')->where('delete_time', '>', 0)->count(),
+            'total'      => $total,
+            'recycle'    => $recycle,
             'by_status'  => $byStatus,
             'stock_warn' => $warn,
         ]);

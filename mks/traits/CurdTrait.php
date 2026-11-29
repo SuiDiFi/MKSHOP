@@ -41,7 +41,7 @@ trait CurdTrait
      * 构造查询（where DSL + 排序）
      * where 参数：JSON 数组 [{"field":"username","op":"like","value":"a"}]
      */
-    protected function crudQuery(Model $model)
+    protected function crudQuery(Model $model, array $excludeFields = [])
     {
         $query = $model->db();
         $where = $this->request->param('where');
@@ -49,8 +49,8 @@ trait CurdTrait
         foreach ($rows as $w) {
             $field = (string) ($w['field'] ?? '');
             $op    = strtolower((string) ($w['op'] ?? ''));
-            if ($field === '' || !array_key_exists($field, $this->crudSearchable)) {
-                continue; // 白名单外字段直接丢弃
+            if ($field === '' || !array_key_exists($field, $this->crudSearchable) || in_array($field, $excludeFields, true)) {
+                continue; // 白名单外字段或显式排除字段直接丢弃
             }
             $op  = $op !== '' && in_array($op, ['eq', 'neq', 'gt', 'lt', 'ge', 'le', 'like', 'in', 'notin', 'between', 'null', 'notnull'], true)
                 ? $op : (string) $this->crudSearchable[$field];

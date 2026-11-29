@@ -8,7 +8,7 @@
       <a class="quick-link" @click="goCfg('/goods/goodstpl')">商品模板</a>
     </template>
 
-    <!-- 筛选区：默认 5 项，其余折叠 -->
+    <!-- 筛选区：默认 3 项，其余折叠 -->
     <template #query>
       <mks-query-form :model="query" :loading="loading" @search="doSearch" @reset="resetQuery">
         <template #short>
@@ -75,8 +75,10 @@
     <template #toolbar>
       <el-button size="small" type="primary" @click="goAdd">添加商品</el-button>
       <el-button size="small" :disabled="!selection.length" type="danger" plain @click="batchRecycle">批量移至回收站({{ selection.length }})</el-button>
+      <el-button v-if="Number(query.status) === 8" size="small" :disabled="!selection.length" type="success" plain @click="batchRestore">批量还原({{ selection.length }})</el-button>
       <el-button size="small" plain @click="filterToday">今日创建</el-button>
       <el-button size="small" plain @click="doExport">导出</el-button>
+      <el-button size="small" :disabled="selection.length !== 1" plain @click="copyAsNew">复制为新商品</el-button>
       <el-button size="small" :disabled="!selection.length" plain @click="copyGoods">复制参数</el-button>
       <span class="muted" style="margin-left: 8px">已选 {{ selection.length }} 个商品</span>
     </template>
@@ -111,9 +113,9 @@
         <el-table-column prop="goods_no" label="编号" width="130" show-overflow-tooltip />
         <el-table-column label="商品名称" min-width="210">
           <template #default="{ row }">
-            <span :style="{ color: row.goods_name_color || '', fontWeight: row.goods_name_blod_flag ? 700 : 400 }">
+            <el-link type="primary" underline="always" :style="{ color: row.goods_name_color || '', fontWeight: row.goods_name_blod_flag ? 700 : 400 }" @click="goEdit(row)">
               {{ row.goods_name }}
-            </span>
+            </el-link>
             <el-tag v-if="row.ishot" type="danger" size="small" style="margin-left: 4px">热</el-tag>
             <el-tag v-if="row.tags_name" type="info" size="small" style="margin-left: 4px">{{ row.tags_name }}</el-tag>
           </template>
@@ -147,19 +149,13 @@
               </template>
             </div>
             <div class="cap-line">
-              <template v-if="row.stock_numEdit">
-                <el-input v-model="row.stock_numDraft" v-focus size="small" style="width: 110px" :loading="row.stock_numSaving" :disabled="row.stock_numSaving"
-                  @keyup.enter="commitInline(row, 'stock_num')" @blur="commitInline(row, 'stock_num')" />
-              </template>
-              <template v-else>
-                <span class="cap-group" :class="{ 'is-warn': Number(row.stock_num) <= Number(row.warn_num) }">
-                  <span class="cap cap-dark" @click="startInline(row, 'stock_num')">{{ row.stock_num }}</span>
-                  <span class="cap cap-light">预警 {{ row.warn_num || 0 }}</span>
-                </span>
-                <el-link underline="never" class="cell-edit" title="修改库存" @click="startInline(row, 'stock_num')">
-                  <mks-icon name="edit-line" :size="14" />
-                </el-link>
-              </template>
+              <span class="cap-group" :class="{ 'is-warn': Number(row.stock_num) <= Number(row.warn_num) }">
+                <span class="cap cap-dark">{{ row.stock_num }}</span>
+                <span class="cap cap-light">预警 {{ row.warn_num || 0 }}</span>
+              </span>
+              <el-link underline="never" class="cell-edit" title="管理卡密库存" @click="goCfg('/goods/cardstock')">
+                <mks-icon name="edit-line" :size="14" />
+              </el-link>
             </div>
           </template>
         </el-table-column>
@@ -204,7 +200,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
 import {
-  goodsIndex, goodsDelete, goodsDestroy, goodsRestore,
+  goodsIndex, goodsDelete, goodsDestroy, goodsRestore, goodsCopy, goodsBatchRecycle, goodsBatchRestore,
   goodsModify, goodsStatusType, goodsStatusCounts, goodsGoodsType, goodsProvideType, categoryList,
   exportCsv,
 } from '@/api';
@@ -247,7 +243,7 @@ const statusTabDefs = computed(() => {
 
 async function loadStatusCounts() {
   try {
-    const res = await goodsStatusCounts();
+    const res = await goodsStatusCounts({ where: buildWhere(true), category_id: query.category_id || 0 });
     statusCounts.value = res.data || statusCounts.value;
   } catch (e) {
     /* 角标失败不阻断列表 */
@@ -284,12 +280,12 @@ function provideLabel(code) {
   return hit ? hit.label : '';
 }
 
-function buildWhere() {
+function buildWhere(excludeStatus = false) {
   const where = [];
   if (query.keyword) {
     where.push({ field: /^\d+$/.test(query.keyword) ? 'goods_no' : 'goods_name', op: 'like', value: query.keyword });
   }
-  if (query.status !== null && query.status !== '') where.push({ field: 'status', op: 'eq', value: query.status });
+  if (!excludeStatus && query.status !== null && query.status !== '') where.push({ field: 'status', op: 'eq', value: query.status });
   if (query.goods_type !== null && query.goods_type !== '') where.push({ field: 'goods_type', op: 'eq', value: query.goods_type });
   if (query.provide_type !== null && query.provide_type !== '') where.push({ field: 'provide_type', op: 'eq', value: query.provide_type });
   if (query.uid) where.push({ field: 'uid', op: 'eq', value: Number(query.uid) });
@@ -320,6 +316,7 @@ async function load() {
     });
     list.value = res.data.list || [];
     total.value = res.data.count || 0;
+    loadStatusCounts();
   } finally {
     loading.value = false;
   }
@@ -361,17 +358,39 @@ async function copyGoods() {
     cost_value: r.cost_value, start_count: r.start_count, end_count: r.end_count,
     num_count: r.num_count, warn_num: r.warn_num, only_balance: r.only_balance,
   })), null, 2);
-  await navigator.clipboard.writeText(text);
-  ElMessage.success(`已复制 ${selection.value.length} 个商品参数`);
+  try {
+    await navigator.clipboard.writeText(text);
+    ElMessage.success(`已复制 ${selection.value.length} 个商品参数`);
+  } catch (e) {
+    ElMessage.error('复制失败，请手动复制');
+  }
+}
+
+async function copyAsNew() {
+  if (selection.value.length !== 1) return;
+  const res = await goodsCopy(selection.value[0].id);
+  const id = res.data?.id;
+  ElMessage.success('已复制为下架商品，库存未复制');
+  if (id) goEdit({ id });
 }
 
 async function batchRecycle() {
   const ids = selection.value.filter((r) => r.status !== 8).map((r) => r.id);
   if (!ids.length) return ElMessage.warning('选中商品均已在回收站');
-  for (const id of ids) {
-    try { await goodsDelete(id); } catch (e) { /* 逐条容错 */ }
-  }
-  ElMessage.success(`已移入回收站 ${ids.length} 个商品`);
+  const res = await goodsBatchRecycle(ids);
+  ElMessage.success(`已移入回收站 ${res.data?.success ?? 0} 个商品`);
+  if (res.data?.skipped?.length) ElMessage.warning(`跳过 ${res.data.skipped.length} 个状态不符的商品`);
+  selection.value = [];
+  load();
+}
+
+async function batchRestore() {
+  const ids = selection.value.filter((r) => r.status === 8).map((r) => r.id);
+  if (!ids.length) return ElMessage.warning('选中商品均不在回收站');
+  const res = await goodsBatchRestore(ids);
+  ElMessage.success(`已还原 ${res.data?.success ?? 0} 个商品`);
+  if (res.data?.skipped?.length) ElMessage.warning(`跳过 ${res.data.skipped.length} 个状态不符的商品`);
+  selection.value = [];
   load();
 }
 
@@ -411,7 +430,6 @@ async function doDestroy(id) {
 onMounted(async () => {
   await loadEnums();
   load();
-  loadStatusCounts();
 });
 </script>
 
