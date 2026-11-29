@@ -383,6 +383,13 @@
 * **本地证据**：`admin-web` Vite 生产构建通过；静态断言 `UI8_DIALOGS=15`、`CONFIRM=15`；`git diff --check` 通过。
 * **生产部署（2026-11-28）**：新产物共 95 个文件（assets 94），旧目录保留为 `public/admin-web.bak-20261128110211`；`/admin-web/` 与 `assets/index-BtNhUY3r.js` 均返回 200，后台无 token API 返回 401，`mks:regress` 输出 `REGRESS_PASS`。浏览器交互与视觉抽查留待用户统一测试。
 
+### 5.12 第十一轮：分栏导航去重与重叠修复（2026-11-29 已部署）
+
+* **问题定位**：完整菜单树存在同 path 的隐藏副本/遗留行；原分栏二级菜单使用多个 `el-divider`，快速切换渠道时出现重复分组标题堆叠，真实菜单项被挤到下方。
+* **修复**：[utils/menu.js](../admin-web/src/utils/menu.js) 的 `navMenus` 按绝对路径去重；`groupItems` 改为递归展平可见菜单，并按绝对路径去重叶子项、按路径+标题去重分组标题。[layout/columnBar.vue](../admin-web/src/layout/columnBar.vue) 用轻量 `.menu-section-title` 替代 `el-divider`，菜单项改为 42px 圆角激活态、长标题省略并显示完整 `title`。
+* **本地证据**：构造隐藏重复菜单与三级菜单的断言输出 `MENU_DEDUPE_PASS`；Vite 生产构建通过；`git diff --check` 通过；代码提交 `4983356`。
+* **生产部署（2026-11-29）**：旧产物备份为 `public/admin-web.bak-nav-20261129235609`；`/admin-web/`、新入口 `assets/index-cXhOGwu7.js`、`/healthz` 均返回 200，后台无 token API 返回 401。自动浏览器视觉复查因当前会话 Browser 代理被禁用未执行，需刷新页面人工确认。
+
 
 
 
