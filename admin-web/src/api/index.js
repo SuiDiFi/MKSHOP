@@ -181,6 +181,7 @@ export const userPriceTplModify = (id, field, value) =>
 // ─── 订单管理（M2）───
 export const orderIndex = (params) => mksRequest('/admin/order/index', 'GET', params);
 export const orderInfo = (id) => mksRequest(`/admin/order/info/${id}`);
+export const orderLogs = (id, params) => mksRequest(`/admin/order/logs/${id}`, 'GET', params);
 export const orderGoodsCards = (id) => mksRequest(`/admin/order/goods/${id}`);
 export const orderDual = (id, data) => mksRequest(`/admin/order/dual/${id}`, 'POST', {}, data);
 export const orderDelete = (id) => mksRequest(`/admin/order/delete/${id}`, 'POST');

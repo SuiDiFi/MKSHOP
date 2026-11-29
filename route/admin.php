@@ -148,6 +148,7 @@ Route::group('admin', function () {
         // 订单管理（权限点 order/*）
         Route::get('order/index', 'admin.OrderController/index');
         Route::get('order/info/:id', 'admin.OrderController/info');
+        Route::get('order/logs/:id', 'admin.OrderController/logs');
         Route::get('order/goods/:id', 'admin.OrderController/goods');
         Route::post('order/dual/:id', 'admin.OrderController/dual');
         Route::post('order/delete/:id', 'admin.OrderController/delete');

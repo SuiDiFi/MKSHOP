@@ -123,6 +123,23 @@ class OrderController extends Base
     }
 
     /**
+     * 订单日志分页列表（详情抽屉「订单日志」页签独立懒加载）
+     */
+    public function logs(int $id)
+    {
+        $order = Order::findOrEmpty($id);
+        if ($order->isEmpty()) {
+            return $this->fail('订单不存在');
+        }
+        $page  = max(1, (int) $this->request->param('page', 1));
+        $limit = min(100, max(1, (int) $this->request->param('limit', 20)));
+        $query = OrderLog::where('order_id', $id)->order('id asc');
+        $total = (clone $query)->count();
+        $list  = $query->page($page, $limit)->select()->toArray();
+        return $this->ok(['list' => $list, 'count' => $total]);
+    }
+
+    /**
      * 订单卡密明细（明文，对齐 order/goods）
      */
     public function goods(int $id)
@@ -279,33 +296,32 @@ class OrderController extends Base
      */
     public function statusCounts()
     {
-        $days = (int) $this->request->param('days', 30);
-        $base = function () use ($days) {
-            $q = Db::name('order')->where('delete_time', 0);
+        // 角标复用列表筛选，但排除归属/状态/异常/部分退款等当前页签条件。
+        $query = $this->crudQuery(new Order(), ['status', 'provide_type', 'is_fail', 'has_back_money']);
+        $where = $this->request->param('where');
+        $hasWhere = is_string($where) ? trim($where) !== '' : !empty($where);
+        if (!$hasWhere) {
+            $days = (int) $this->request->param('days', 30);
             if ($days > 0) {
-                $q->where('create_time', '>=', time() - $days * 86400);
+                $query->where('create_time', '>=', time() - $days * 86400);
             }
-            return $q;
-        };
+        }
 
         $byStatus = [];
-        foreach ($base()->field('status, COUNT(*) cnt')->group('status')->select()->toArray() as $r) {
+        foreach ((clone $query)->field('status, COUNT(*) cnt')->group('status')->select()->toArray() as $r) {
             $byStatus[(string) $r['status']] = (int) $r['cnt'];
         }
         $byProvide = [];
-        foreach ($base()->field('provide_type, COUNT(*) cnt')->group('provide_type')->select()->toArray() as $r) {
+        foreach ((clone $query)->field('provide_type, COUNT(*) cnt')->group('provide_type')->select()->toArray() as $r) {
             $byProvide[(string) $r['provide_type']] = (int) $r['cnt'];
         }
 
         return $this->ok([
-            'days'        => $days,
             'total'       => array_sum($byStatus),
             'by_status'   => $byStatus,
             'by_provide'  => $byProvide,
-            // 部分退款：已退款金额>0 且交易成功
-            'part_refund' => $base()->where('has_back_money', '>', 0)->where('status', 3)->count(),
-            // 异常订单
-            'fail'        => $base()->where('is_fail', 1)->count(),
+            'part_refund' => (clone $query)->where('has_back_money', '>', 0)->where('status', 3)->count(),
+            'fail'        => (clone $query)->where('is_fail', 1)->count(),
         ]);
     }
 

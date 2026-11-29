@@ -6,7 +6,7 @@
       <a class="quick-link" @click="goCfg">订单配置</a>
     </template>
 
-    <!-- 筛选区：默认 5 项，其余折叠（对方文案「展开/合并」） -->
+    <!-- 筛选区：默认 3 项，其余折叠（对方文案「展开/合并」） -->
     <template #query>
       <mks-query-form :model="query" :loading="loading" @search="doSearch" @reset="resetQuery">
         <template #short>
@@ -76,12 +76,13 @@
 
     <!-- 批量操作（统一左上） -->
     <template #toolbar>
-      <el-button size="small" :disabled="!selection.length" type="danger" plain @click="batchDelete">批量删除({{ selection.length }})</el-button>
-      <el-button size="small" :disabled="!selection.length" type="warning" plain @click="batchAction('bu')">批量补单</el-button>
-      <el-button size="small" :disabled="!selection.length" type="warning" plain @click="batchAction('sync')">批量同步回调</el-button>
+      <el-button size="small" :disabled="batchProgress.running || !selection.length" type="danger" plain @click="batchDelete">批量删除({{ selection.length }})</el-button>
+      <el-button size="small" :disabled="batchProgress.running || !selection.length" type="warning" plain @click="batchAction('bu')">批量补单</el-button>
+      <el-button size="small" :disabled="batchProgress.running || !selection.length" type="warning" plain @click="batchAction('sync')">批量同步回调</el-button>
       <el-button size="small" type="primary" plain @click="doExport">导出订单</el-button>
       <el-button size="small" :disabled="!selection.length" plain @click="copyParams">复制参数</el-button>
       <span class="muted" style="margin-left: 12px">已选 {{ selection.length }} 条</span>
+      <el-progress v-if="batchProgress.running" class="batch-progress" :percentage="batchProgress.percent" :stroke-width="8" />
     </template>
 
       <!-- 表格（对方订单表有边框、字号 12px、操作列文字按钮 + 冻结右列） -->
@@ -146,8 +147,18 @@
       </template>
     </mks-page>
 
-    <!-- 详情抽屉：1000px + 页签级懒加载（页签按数据动态显隐，无底部按钮） -->
-    <mks-detail-drawer v-model="detailVisible" title="订单信息" :tabs="detailTabs" :reset-key="detailRow?.id" @tab-load="onDetailTabLoad">
+    <el-dialog v-model="batchDialogVisible" title="批量操作结果" width="760px">
+      <el-table :data="batchResults" border size="small" max-height="420">
+        <el-table-column prop="ordersn" label="订单号" min-width="180" />
+        <el-table-column label="结果" width="90">
+          <template #default="{ row }"><el-tag :type="row.success ? 'success' : 'danger'">{{ row.success ? '成功' : '失败' }}</el-tag></template>
+        </el-table-column>
+        <el-table-column prop="msg" label="说明" min-width="360" show-overflow-tooltip />
+      </el-table>
+    </el-dialog>
+
+    <!-- 详情抽屉：1000px + 7 页签 + 页签级懒加载 -->
+    <mks-detail-drawer v-model="detailVisible" title="订单信息" :tabs="detailTabs" :reset-key="detailResetKey" :tab-states="detailTabStates" @tab-load="onDetailTabLoad">
       <template #actions>
         <el-button v-if="detailRow?.docking_info" size="small" type="primary" plain @click="doSync(detailRow)">同步订单</el-button>
         <el-button v-if="Number(detailRow?.provide_type) === 6 && Number(detailRow?.status) === 1" size="small" type="info"
@@ -201,6 +212,20 @@
         </el-descriptions>
       </template>
 
+      <template #handle>
+        <el-form label-width="100px" class="order-handle-form">
+          <el-form-item label="后台备注">
+            <el-input v-model="handleForm.admin_mark" type="textarea" :rows="3" placeholder="仅后台可见的订单处理备注" />
+          </el-form-item>
+          <el-form-item label="充值提示">
+            <el-input v-model="handleForm.recharge_hints" type="textarea" :rows="3" placeholder="前台订单展示的补充提示" />
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="handleSaving" @click="saveHandle">保存处理信息</el-button>
+          </el-form-item>
+        </el-form>
+      </template>
+
       <template #goods>
         <el-table :data="detailCards" border size="small">
           <template #empty><mks-empty text="无卡密" hint="非卡密商品或未发货" /></template>
@@ -223,12 +248,16 @@
       </template>
 
       <template #log>
-        <el-timeline style="padding-left: 4px">
+        <el-timeline v-loading="logLoading" style="padding-left: 4px">
           <el-timeline-item v-for="lg in detailLogs" :key="lg.id" :timestamp="formatTime(lg.create_time)">
             {{ lg.mark }}
           </el-timeline-item>
         </el-timeline>
-        <mks-empty v-if="!detailLogs.length" text="暂无操作日志" />
+        <mks-empty v-if="!detailLogs.length && !logLoading" text="暂无操作日志" />
+        <div class="log-pager">
+          <el-pagination background layout="total, prev, pager, next" :total="logTotal"
+            v-model:current-page="logPage" :page-size="logLimit" @current-change="loadLogs" />
+        </div>
       </template>
 
       <template #commission>
@@ -245,6 +274,24 @@
           <el-table-column label="时间" width="170">
             <template #default="{ row }">{{ formatTime(row.create_time) }}</template>
           </el-table-column>
+        </el-table>
+      </template>
+
+      <template #commission_detail>
+        <el-table :data="tabData.commission.list" border size="small" v-loading="tabData.commission.loading">
+          <template #empty><mks-empty text="暂无佣金明细" /></template>
+          <el-table-column prop="layer" label="层级" width="70" />
+          <el-table-column label="一级受益人" min-width="130">
+            <template #default="{ row }">{{ row.uid1_name }}（#{{ row.uid1 }}）</template>
+          </el-table-column>
+          <el-table-column prop="price1" label="一级基数" width="100" />
+          <el-table-column label="二级受益人" min-width="130">
+            <template #default="{ row }">{{ row.uid2_name || '—' }}<span v-if="row.uid2">（#{{ row.uid2 }}）</span></template>
+          </el-table-column>
+          <el-table-column prop="price2" label="二级基数" width="100" />
+          <el-table-column prop="commision_price" label="佣金" width="90" />
+          <el-table-column prop="back_commision_price" label="退款佣金" width="90" />
+          <el-table-column prop="sure_status_text" label="结算状态" width="100" />
         </el-table>
       </template>
 
@@ -275,7 +322,7 @@ import { ref, reactive, computed, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
 import {
-  orderIndex, orderInfo, orderGoodsCards, orderDual, orderDelete, orderStatusCounts, orderSync, exportCsv,
+  orderIndex, orderInfo, orderLogs, orderGoodsCards, orderDual, orderDelete, orderModify, orderStatusCounts, orderSync, exportCsv,
   commissionIndex, memberMoneyIndex,
 } from '@/api';
 import { orderBu, orderNoBu } from '@/api/m3';
@@ -299,6 +346,18 @@ const detail = ref({ order: null, logs: [], cards: [] });
 const detailOrder = computed(() => detail.value.order || {});
 const detailLogs = computed(() => detail.value.logs || []);
 const detailCards = computed(() => detail.value.cards || []);
+const detailResetKey = ref(0);
+const logPage = ref(1);
+const logLimit = ref(20);
+const logTotal = ref(0);
+const logLoading = ref(false);
+const logError = ref('');
+const logsLoaded = ref(false);
+const handleForm = reactive({ admin_mark: '', recharge_hints: '' });
+const handleSaving = ref(false);
+const batchDialogVisible = ref(false);
+const batchResults = ref([]);
+const batchProgress = reactive({ running: false, current: 0, total: 0, percent: 0 });
 /** 页签数量角标（order/status_counts，默认近 30 天口径） */
 const counts = ref({ by_status: {}, by_provide: {}, total: 0, part_refund: 0, fail: 0 });
 
@@ -357,19 +416,20 @@ const query = reactive({
 const statusTagType = (s) => ({ [-1]: 'info', 0: 'warning', 1: 'warning', 2: 'primary', 3: 'success', 4: 'info', 5: 'danger' }[s] || 'info');
 const formatTime = (ts) => (ts > 0 ? new Date(ts * 1000).toLocaleString('zh-CN') : '—');
 
-function buildWhere() {
+function buildWhere(excludeFacet = false) {
   const where = [];
-  const t = query.statusTab;
-  if (t === 'part') {
-    where.push({ field: 'has_back_money', op: 'gt', value: 0 }, { field: 'status', op: 'eq', value: 3 });
-  } else if (t === 'fail') {
-    where.push({ field: 'is_fail', op: 'eq', value: 1 });
-  } else if (t !== '' && t !== null) {
-    where.push({ field: 'status', op: 'eq', value: Number(t) });
-  }
-  // 归属页签（上层）与状态（下层）可叠加
-  if (query.provideTab !== '' && query.provideTab !== null) {
-    where.push({ field: 'provide_type', op: 'eq', value: Number(query.provideTab) });
+  if (!excludeFacet) {
+    const t = query.statusTab;
+    if (t === 'part') {
+      where.push({ field: 'has_back_money', op: 'gt', value: 0 }, { field: 'status', op: 'eq', value: 3 });
+    } else if (t === 'fail') {
+      where.push({ field: 'is_fail', op: 'eq', value: 1 });
+    } else if (t !== '' && t !== null) {
+      where.push({ field: 'status', op: 'eq', value: Number(t) });
+    }
+    if (query.provideTab !== '' && query.provideTab !== null) {
+      where.push({ field: 'provide_type', op: 'eq', value: Number(query.provideTab) });
+    }
   }
   if (query.ordersn) where.push({ field: 'ordersn', op: 'like', value: query.ordersn });
   if (query.recharge_account) where.push({ field: 'recharge_account', op: 'like', value: query.recharge_account });
@@ -387,6 +447,8 @@ function buildWhere() {
   }
   if (Array.isArray(query.create_range) && query.create_range.length === 2) {
     where.push({ field: 'create_time', op: 'between', value: [ts(query.create_range[0]), ts(query.create_range[1])] });
+  } else {
+    where.push({ field: 'create_time', op: 'between', value: [Math.floor(Date.now() / 1000) - 30 * 86400, Math.floor(Date.now() / 1000)] });
   }
   if (Array.isArray(query.finish_range) && query.finish_range.length === 2) {
     where.push({ field: 'finish_time', op: 'between', value: [ts(query.finish_range[0]), ts(query.finish_range[1])] });
@@ -402,6 +464,7 @@ async function load() {
     const res = await orderIndex({ page: query.page, limit: query.limit, where: buildWhere() });
     list.value = res.data.list || [];
     total.value = res.data.count || 0;
+    loadCounts();
   } finally {
     loading.value = false;
   }
@@ -424,7 +487,7 @@ function resetQuery() {
 /** 刷新页签角标（与列表并行，不阻塞渲染） */
 async function loadCounts() {
   try {
-    const res = await orderStatusCounts({ days: 30 });
+    const res = await orderStatusCounts({ where: buildWhere(true) });
     counts.value = res.data || counts.value;
   } catch (e) {
     /* 角标失败不影响列表 */
@@ -436,58 +499,125 @@ async function doExport() {
   ElMessage.success('导出完成（最多 5000 条）');
 }
 
-async function openDetail(row) {
-  const [info, cards] = await Promise.all([orderInfo(row.id), orderGoodsCards(row.id)]);
-  const order = { ...row, ...(info.data.order || {}) };
-  detailRow.value = row;
-  tabData.commission.list = [];
-  tabData.money.list = [];
-  detail.value = { order, logs: info.data.logs || [], cards: cards.data || [] };
-  detailVisible.value = true;
-}
-
-/** 详情抽屉：当前行（页头操作按钮要用列表行的原始字段） */
+/** 详情抽屉：当前行（页头操作按钮要用最新订单字段） */
 const detailRow = ref(null);
 
-/** 页签按数据显隐（对方 tabList 同思路：无卡密不给「商品信息」，非余额支付不给「资金明细」） */
-const detailTabs = computed(() => {
-  const tabs = [
-    { label: '订单详情', name: 'info' },
-    { label: '订单日志', name: 'log' },
-  ];
-  if (detail.value.cards.length > 0) tabs.splice(1, 0, { label: '商品信息', name: 'goods' });
-  tabs.push({ label: '订单佣金', name: 'commission' });
-  if (detail.value.order?.uid > 0) tabs.push({ label: '资金明细', name: 'money' });
-  return tabs;
-});
+/** 固定 7 页签，口径与 KASUSHOU 线上实测一致。 */
+const detailTabs = computed(() => [
+  { label: '订单详情', name: 'info' },
+  { label: '订单处理', name: 'handle' },
+  { label: '商品信息', name: 'goods' },
+  { label: '订单日志', name: 'log' },
+  { label: '订单佣金', name: 'commission' },
+  { label: '佣金明细', name: 'commission_detail' },
+  { label: '资金明细', name: 'money' },
+]);
 
 /** 页签级懒加载：首次激活才发请求 */
 const tabData = reactive({
-  commission: { list: [], loading: false, loaded: false },
-  money: { list: [], loading: false, loaded: false },
+  commission: { list: [], loading: false, loaded: false, error: '' },
+  money: { list: [], loading: false, loaded: false, error: '' },
 });
 
-async function onDetailTabLoad(name) {
-  const order = detail.value.order || {};
-  if (name === 'commission' && !tabData.commission.loaded) {
-    tabData.commission.loading = true;
-    try {
-      const res = await commissionIndex({ order_id: order.id, limit: 100 });
-      tabData.commission.list = res.data.list || [];
-      tabData.commission.loaded = true;
-    } finally {
-      tabData.commission.loading = false;
-    }
+const detailTabStates = computed(() => ({
+  log: { loading: logLoading.value, error: logError.value },
+  commission: { loading: tabData.commission.loading, error: tabData.commission.error },
+  commission_detail: { loading: tabData.commission.loading, error: tabData.commission.error },
+  money: { loading: tabData.money.loading, error: tabData.money.error },
+}));
+
+async function loadLogs() {
+  if (!detailOrder.value.id || logLoading.value) return;
+  logLoading.value = true;
+  logError.value = '';
+  try {
+    const res = await orderLogs(detailOrder.value.id, { page: logPage.value, limit: logLimit.value });
+    detail.value.logs = res.data.list || [];
+    logTotal.value = res.data.count || 0;
+    logsLoaded.value = true;
+  } catch (e) {
+    logError.value = e?.message || '日志加载失败';
+  } finally {
+    logLoading.value = false;
   }
+}
+
+async function loadCommissions() {
+  const order = detailOrder.value;
+  if (!order.id || tabData.commission.loading) return;
+  tabData.commission.loading = true;
+  tabData.commission.error = '';
+  try {
+    const res = await commissionIndex({ order_id: order.id, limit: 100 });
+    tabData.commission.list = res.data.list || [];
+    tabData.commission.loaded = true;
+  } catch (e) {
+    tabData.commission.error = e?.message || '佣金加载失败';
+  } finally {
+    tabData.commission.loading = false;
+  }
+}
+
+async function onDetailTabLoad(name) {
+  const order = detailOrder.value;
+  if (name === 'log' && !logsLoaded.value) await loadLogs();
+  if ((name === 'commission' || name === 'commission_detail') && !tabData.commission.loaded) await loadCommissions();
   if (name === 'money' && !tabData.money.loaded) {
     tabData.money.loading = true;
+    tabData.money.error = '';
     try {
       const res = await memberMoneyIndex({ order_id: order.id, limit: 100 });
       tabData.money.list = res.data.list || [];
       tabData.money.loaded = true;
+    } catch (e) {
+      tabData.money.error = e?.message || '资金流水加载失败';
     } finally {
       tabData.money.loading = false;
     }
+  }
+}
+
+async function openDetail(row) {
+  const [info, cards] = await Promise.all([orderInfo(row.id), orderGoodsCards(row.id)]);
+  const order = { ...row, ...(info.data.order || {}) };
+  detailRow.value = order;
+  tabData.commission.list = [];
+  tabData.commission.loaded = false;
+  tabData.commission.error = '';
+  tabData.money.list = [];
+  tabData.money.loaded = false;
+  tabData.money.error = '';
+  logPage.value = 1;
+  logTotal.value = 0;
+  logsLoaded.value = false;
+  logError.value = '';
+  handleForm.admin_mark = order.admin_mark || '';
+  handleForm.recharge_hints = order.recharge_hints || '';
+  detail.value = { order, logs: [], cards: cards.data || [] };
+  detailResetKey.value++;
+  detailVisible.value = true;
+}
+
+async function refreshDetail(row) {
+  const current = list.value.find((it) => it.id === row.id) || row;
+  await openDetail(current);
+}
+
+async function saveHandle() {
+  if (!detailOrder.value.id || handleSaving.value) return;
+  handleSaving.value = true;
+  try {
+    if (handleForm.admin_mark !== (detailOrder.value.admin_mark || '')) {
+      await orderModify(detailOrder.value.id, 'admin_mark', handleForm.admin_mark);
+    }
+    if (handleForm.recharge_hints !== (detailOrder.value.recharge_hints || '')) {
+      await orderModify(detailOrder.value.id, 'recharge_hints', handleForm.recharge_hints);
+    }
+    ElMessage.success('处理信息已保存');
+    await refreshDetail(detailRow.value);
+    load();
+  } finally {
+    handleSaving.value = false;
   }
 }
 
@@ -501,28 +631,33 @@ function copyCards() {
   copyText(detail.value.cards.map((c) => c.card_password).filter(Boolean).join('\n'));
 }
 
+async function afterOrderAction(row) {
+  load();
+  if (detailVisible.value && detailRow.value?.id === row.id) await refreshDetail(row);
+}
+
 async function doDual(row, status) {
   const res = await orderDual(row.id, { status });
   ElMessage.success(res.msg || '处理成功');
-  load();
+  await afterOrderAction(row);
 }
 
 async function doSync(row) {
   const res = await orderSync(row.id);
   ElMessage.success(res.msg || '同步完成');
-  load();
+  await afterOrderAction(row);
 }
 
 async function doBu(row) {
   const res = await orderBu(row.id);
   ElMessage.success(res.msg || '补单完成');
-  load();
+  await afterOrderAction(row);
 }
 
 async function doNoBu(row) {
   const res = await orderNoBu(row.id);
   ElMessage.success(res.msg || '已停止补单');
-  load();
+  await afterOrderAction(row);
 }
 
 async function doRefund(row) {
@@ -532,7 +667,7 @@ async function doRefund(row) {
   );
   const res = await orderDual(row.id, { status: 5, money: value, remark: '后台退款' });
   ElMessage.success(res.msg || '退款成功');
-  load();
+  await afterOrderAction(row);
 }
 
 async function batchDelete() {
@@ -546,26 +681,47 @@ async function batchAction(kind) {
   await runBatch((row) => (kind === 'bu' ? orderBu(row.id) : orderSync(row.id)));
 }
 
-// 批量执行：逐条调用现有单条接口，汇总成功/失败
+// 批量执行：顺序调用，实时进度 + 每单结果，避免并发 hammer 与静默部分失败。
 async function runBatch(fn) {
-  const results = await Promise.allSettled(selection.value.map((row) => fn(row)));
-  const ok = results.filter((r) => r.status === 'fulfilled').length;
-  const fail = results.length - ok;
-  ElMessage[fail > 0 ? 'warning' : 'success'](`完成：成功 ${ok} 条${fail ? `，失败 ${fail} 条` : ''}`);
+  const rows = [...selection.value];
+  if (!rows.length || batchProgress.running) return;
+  batchResults.value = [];
+  Object.assign(batchProgress, { running: true, current: 0, total: rows.length, percent: 0 });
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    let result = { ordersn: row.ordersn, success: false, msg: '' };
+    try {
+      const res = await fn(row);
+      result = { ordersn: row.ordersn, success: true, msg: res?.msg || '成功' };
+    } catch (e) {
+      result.msg = e?.message || '失败';
+    }
+    batchResults.value.push(result);
+    batchProgress.current = i + 1;
+    batchProgress.percent = Math.round(((i + 1) / rows.length) * 100);
+  }
+  batchProgress.running = false;
+  selection.value = [];
   load();
+  batchDialogVisible.value = true;
+  const fail = batchResults.value.filter((r) => !r.success).length;
+  ElMessage[fail > 0 ? 'warning' : 'success'](`完成：成功 ${rows.length - fail} 条，失败 ${fail} 条`);
 }
 
 async function copyParams() {
   const text = selection.value.map((r) => `${r.ordersn}\t${r.recharge_account || ''}`).join('\n');
-  await navigator.clipboard.writeText(text);
-  ElMessage.success(`已复制 ${selection.value.length} 条（订单号+下单参数）`);
+  try {
+    await navigator.clipboard.writeText(text);
+    ElMessage.success(`已复制 ${selection.value.length} 条（订单号+下单参数）`);
+  } catch (e) {
+    ElMessage.error('复制失败，请手动复制');
+  }
 }
 
 onMounted(async () => {
   const gt = await goodsGoodsType();
   goodsTypeOptions.value = gt.data || [];
   load();
-  loadCounts();
 });
 </script>
 
@@ -578,4 +734,7 @@ onMounted(async () => {
 /* 表格金额列用变量，不再硬编码色值 */
 .money-out { color: var(--mks-danger); }
 .money-in { color: var(--mks-success); }
+.batch-progress { width: 180px; margin-left: 8px; }
+.log-pager { display: flex; justify-content: flex-end; margin-top: 16px; }
+.order-handle-form { max-width: 720px; }
 </style>
