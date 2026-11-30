@@ -84,6 +84,7 @@
     </template>
 
       <!-- 表格（对方商品列表：无边框无斑马、字号 12px） -->
+      <div class="table-scroll">
       <el-table :data="list" size="small" v-loading="loading" @selection-change="(s) => (selection = s)">
         <template #empty><mks-empty text="没有符合条件的商品" hint="试试放宽筛选条件，或先添加商品" /></template>
         <el-table-column type="selection" width="42" fixed="left" />
@@ -187,6 +188,7 @@
           </template>
         </el-table-column>
       </el-table>
+      </div>
       <template #pager>
         <el-pagination background layout="total, sizes, prev, pager, next, jumper" :total="total"
           v-model:page-size="query.limit" v-model:current-page="query.page" :page-sizes="[20, 50, 100, 200, 500, 1000]"
