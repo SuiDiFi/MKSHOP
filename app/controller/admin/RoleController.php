@@ -9,7 +9,7 @@ namespace app\controller\admin;
 use app\common\model\AdminRole;
 use mks\traits\CurdTrait;
 
-class Role extends Base
+class RoleController extends Base
 {
     use CurdTrait;
 

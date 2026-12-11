@@ -1,7 +1,7 @@
 <?php
 // +----------------------------------------------------------------------
 // | 后台 · 管理员管理（对齐权限点 admin/*）
-// 注意：use app\common\model\Admin as AdminModel —— 别名导入避免与本类名 Admin 冲突（PHP 类名不区分大小写）
+// 注意：use app\common\model\Admin as AdminModel —— 别名导入避免与本类名 AdminController 冲突（PHP 类名不区分大小写）
 // +----------------------------------------------------------------------
 declare (strict_types = 1);
 
@@ -12,7 +12,7 @@ use app\common\model\AdminLoginStatus;
 use app\common\model\AdminLog as AdminLogModel;
 use mks\traits\CurdTrait;
 
-class Admin extends Base
+class AdminController extends Base
 {
     use CurdTrait;
 
