@@ -11,7 +11,7 @@ use app\common\model\SysDict;
 use mks\util\Dict;
 use mks\util\SysConfig;
 
-class Sys extends Base
+class SysController extends Base
 {
     /**
      * 配置分组表单（数据驱动渲染：name/info/type/parameter/props/value）

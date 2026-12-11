@@ -12,7 +12,7 @@ use mks\middleware\AdminAuth;
 use mks\util\Jwt;
 use mks\util\LoginThrottle;
 
-class Login extends Base
+class LoginController extends Base
 {
     /**
      * 登录
