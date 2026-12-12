@@ -242,10 +242,7 @@ class OrderController extends Base
         }
         $done = 0;
         foreach ($orders as $order) {
-            $affected = \think\facade\Db::name('order')
-                ->where('id', (int) $order->getAttr('id'))
-                ->where('order_bu_count', '>', 0)
-                ->update(['order_bu_count' => 0, 'update_time' => time()]);
+            $affected = $order->save([order_bu_count => 0, update_time => time()], [where => [id => (int) $order->getAttr(id), order_bu_count => [gt => 0]]]);
             if ($affected > 0) {
                 $done++;
                 OrderService::log($order, '订单撤单不再自动补单');

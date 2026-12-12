@@ -8,7 +8,7 @@ namespace app\controller\admin;
 
 use app\common\service\MoneyDayService;
 use app\common\model\MemberMoney;
-use think\facade\Db;
+
 
 class MoneyDayController extends Base
 {
@@ -18,17 +18,8 @@ class MoneyDayController extends Base
      */
     public function index()
     {
-        $query = Db::name('money_day')->order('total_create_time desc, uid asc');
-        $date = (string) $this->request->param('date', '');
-        if ($date !== '') {
-            $query = $query->where('total_create_time', $date);
-        }
-        $uid = (int) $this->request->param('uid', 0);
-        if ($uid > 0) {
-            $query = $query->where('uid', $uid);
-        }
-        $list = $query->limit(200)->select()->toArray();
-        return $this->ok(['list' => $list, 'count' => count($list)]);
+        $result = MoneyDayListService::moneyDayList((string) $this->request->param('date', ''), (int) $this->request->param('uid', 0));
+        return $this->ok($result);
     }
 
     /**
@@ -46,13 +37,8 @@ class MoneyDayController extends Base
      */
     public function channel_index()
     {
-        $query = Db::name('docking_day')->order('day desc, supplier_id asc');
-        $date = (string) $this->request->param('date', '');
-        if ($date !== '') {
-            $query = $query->where('day', $date);
-        }
-        $list = $query->limit(200)->select()->toArray();
-        return $this->ok(['list' => $list, 'count' => count($list)]);
+        $result = MoneyDayListService::dockingDayList((string) $this->request->param('date', ''));
+        return $this->ok($result);
     }
 
     /**
@@ -70,12 +56,7 @@ class MoneyDayController extends Base
      */
     public function export()
     {
-        $query = Db::name('money_day')->order('total_create_time desc, uid asc');
-        $date = (string) $this->request->param('date', '');
-        if ($date !== '') {
-            $query = $query->where('total_create_time', $date);
-        }
-        $rows = $query->limit(5000)->select()->toArray();
+        $rows = MoneyDayListService::moneyDayExport((string) $this->request->param('date', ''));
         $header = ['日期', '用户ID', '期初余额', '期末余额', '加款金额', '扣款金额', '充值金额', '订单利润',
             '订单金额', '订单成本', '退款金额', '订单佣金', '充值手续费'];
         return response_csv('moneyday_' . date('Ymd_His') . '.csv', $header, array_map(function ($r) {

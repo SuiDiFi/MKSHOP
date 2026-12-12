@@ -44,13 +44,11 @@ class MerchantController extends Base
         $goodsCount = [];
         $orderCount = [];
         if ($uids) {
-            foreach (Db::name('goods')->whereIn('uid', $uids)->where('delete_time', 0)
-                ->group('uid')->field('uid,COUNT(*) AS c')->select() as $g) {
-                $goodsCount[(int) $g['uid']] = (int) $g['c'];
+            foreach (MerchantService::goodsCountByUids($uids) as $uid => $c) {
+                $goodsCount[$uid] = $c;
             }
-            foreach (Db::name('order')->whereIn('supplier_id', $uids)->where('delete_time', 0)
-                ->group('supplier_id')->field('supplier_id,COUNT(*) AS c')->select() as $o) {
-                $orderCount[(int) $o['supplier_id']] = (int) $o['c'];
+            foreach (MerchantService::orderCountBySuppliers($uids) as $sid => $c) {
+                $orderCount[$sid] = $c;
             }
         }
         foreach ($list as &$row) {
