@@ -188,7 +188,7 @@ class CardController extends Base
         }
         $cateId = (int) $row->getAttr('card_cate_id');
         $row->delete();
-        $this->refreshCateNum($cateId);
+        \app\common\service\CardService::refreshCateNum($cateId);
         return $this->ok([], '删除成功');
     }
 
@@ -219,7 +219,7 @@ class CardController extends Base
             'delete_time' => time(),
             'update_time' => time(),
         ]);
-        $this->refreshCateNum($cateId);
+        \app\common\service\CardService::refreshCateNum($cateId);
         return $this->ok(['deleted' => $count], "已删除 {$count} 条");
     }
 
@@ -280,33 +280,9 @@ class CardController extends Base
      */
     protected function insertCards(array $rows, CardCate $cate): int
     {
-        Db::startTrans();
-        try {
-            foreach (array_chunk($rows, 500) as $chunk) {
-                Db::name('card')->insertAll($chunk);
-            }
-            Db::commit();
-        } catch (\Throwable $e) {
-            Db::rollback();
-            return 0;
-        }
-        $this->refreshCateNum((int) $cate->getAttr('id'));
-        return count($rows);
+        return \app\common\service\CardService::insertCards($rows, (int) $cate->getAttr('id'));
     }
 
-    /**
-     * 卡库冗余数量回算（待售数）
-     */
-    protected function refreshCateNum(int $cateId): void
-    {
-        if ($cateId <= 0) {
-            return;
-        }
-        CardCate::where('id', $cateId)->update([
-            'card_num'   => Card::where('card_cate_id', $cateId)->where('status', 1)->count(),
-            'update_time' => time(),
-        ]);
-    }
 
     /**
      * 脱敏（保留首尾 2/2 位）

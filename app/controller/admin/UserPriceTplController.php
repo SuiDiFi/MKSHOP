@@ -10,7 +10,7 @@ namespace app\controller\admin;
 
 use app\common\model\UserPriceTpl;
 use mks\traits\CurdTrait;
-use think\facade\Db;
+
 
 class UserPriceTplController extends Base
 {
@@ -87,17 +87,13 @@ class UserPriceTplController extends Base
         $data  = $this->crudFormData();
         $users = $this->formBindIds('user_ids');
         $goods = $this->formBindIds('goods_ids');
-        Db::startTrans();
         try {
             $model = $this->crudCreate($data);
             if ($model instanceof \think\Response\Json) {
-                Db::rollback();
                 return $model;
             }
-            $this->syncBindings((int) $model->id, $users, $goods);
-            Db::commit();
+            \app\common\service\UserPriceTplService::syncBindings((int) $model->id, $users, $goods);
         } catch (\Throwable $e) {
-            Db::rollback();
             return $this->fail('保存失败：' . $e->getMessage());
         }
         return $this->ok(['id' => (int) $model->id], '创建成功');
@@ -115,20 +111,17 @@ class UserPriceTplController extends Base
         $data  = $this->crudFormData();
         $users = $this->formBindIds('user_ids');
         $goods = $this->formBindIds('goods_ids');
-        Db::startTrans();
         try {
             if ($data !== []) {
                 $row->allowField($this->crudFields ?: true)->save($data);
             }
             if ($users !== null) {
-                $this->syncBindings((int) $row->id, $users, null);
+                \app\common\service\UserPriceTplService::syncBindings((int) $row->id, $users, null);
             }
             if ($goods !== null) {
-                $this->syncBindings((int) $row->id, null, $goods);
+                \app\common\service\UserPriceTplService::syncBindings((int) $row->id, null, $goods);
             }
-            Db::commit();
         } catch (\Throwable $e) {
-            Db::rollback();
             return $this->fail('保存失败：' . $e->getMessage());
         }
         return $this->ok([], '保存成功');
@@ -143,40 +136,12 @@ class UserPriceTplController extends Base
         if ($row->isEmpty()) {
             return $this->fail('模板不存在');
         }
-        Db::startTrans();
         try {
-            $row->delete();
-            Db::name('user_price_tpl_user')->where('tpl_id', $id)->delete();
-            Db::name('user_price_tpl_goods')->where('tpl_id', $id)->delete();
-            Db::commit();
+            \app\common\service\UserPriceTplService::deleteTpl($id);
         } catch (\Throwable $e) {
-            Db::rollback();
             return $this->fail('删除失败：' . $e->getMessage());
         }
         return $this->ok([], '删除成功');
-    }
-
-    /**
-     * 全量替换绑定（null=不改动该端绑定）
-     */
-    protected function syncBindings(int $tplId, ?array $users, ?array $goods): void
-    {
-        if ($users !== null) {
-            Db::name('user_price_tpl_user')->where('tpl_id', $tplId)->delete();
-            if ($users !== []) {
-                Db::name('user_price_tpl_user')->insertAll(
-                    array_map(fn ($uid) => ['tpl_id' => $tplId, 'uid' => $uid], $users)
-                );
-            }
-        }
-        if ($goods !== null) {
-            Db::name('user_price_tpl_goods')->where('tpl_id', $tplId)->delete();
-            if ($goods !== []) {
-                Db::name('user_price_tpl_goods')->insertAll(
-                    array_map(fn ($gid) => ['tpl_id' => $tplId, 'goods_id' => $gid], $goods)
-                );
-            }
-        }
     }
 
     /**

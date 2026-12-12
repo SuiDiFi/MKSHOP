@@ -51,7 +51,7 @@ class GoodsController extends BaseController
         }
         $categoryId = (int) $this->request->param('category_id', 0);
         if ($categoryId > 0) {
-            $query = $query->whereRaw("FIND_IN_SET({$categoryId}, category_ids)");
+            $query = $query->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId]);
         }
         // 指定商品ID集合（DIY 商品楼层）
         $ids = (string) $this->request->param('ids', '');

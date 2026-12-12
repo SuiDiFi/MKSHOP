@@ -9,9 +9,8 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\service\StaticsService;
-use mks\BaseController;
 
-class StaticsController extends BaseController
+class StaticsController extends Base
 {
     /**
      * 首页统计（看板）

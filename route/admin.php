@@ -3,7 +3,7 @@
 // | MKSHOP 后台路由（/admin/*）
 // 鉴权链：Cors → [公开] / [AdminToken → AdminAuth → AdminLog]
 // 红线：接口必须同时在 mks_admin_router 登记（auth_type=2）或加入 mks_api_permission 白名单，否则默认拒绝
-// 注意：规则值的多级控制器用点号（admin.Login/login），斜杠会被解析为参数（与原系统 v1.index.Index 风格一致）；
+// 注意：规则值的多级控制器用点号（admin.LoginController/login），斜杠会被解析为参数（与原系统 v1.index.Index 风格一致）；
 //       控制器统一在 app/controller/admin/ 下，规则值首段固定为 admin
 // +----------------------------------------------------------------------
 use think\facade\Route;
@@ -12,55 +12,55 @@ Route::group('admin', function () {
 
     // ── 公开组（无需登录态）─────────────────────────────
     Route::group(function () {
-        Route::post('login/login', 'admin.Login/login');       // 登录
+        Route::post('login/login', 'admin.LoginController/login');       // 登录
     });
 
     // ── 鉴权组（需登录 + RBAC + 操作日志）─────────────────
     Route::group(function () {
 
         // 会话管理（白名单豁免 RBAC）
-        Route::post('login/logout', 'admin.Login/logout');     // 登出
-        Route::get('login/getInfo', 'admin.Login/getInfo');    // 我的信息
-        Route::get('login/getMenus', 'admin.Login/getMenus');  // 菜单树
+        Route::post('login/logout', 'admin.LoginController/logout');     // 登出
+        Route::get('login/getInfo', 'admin.LoginController/getInfo');    // 我的信息
+        Route::get('login/getMenus', 'admin.LoginController/getMenus');  // 菜单树
 
         // 管理员管理（权限点 admin/*）
-        Route::get('admin/index', 'admin.Admin/index');
-        Route::get('admin/read/:id', 'admin.Admin/read');
-        Route::post('admin/create', 'admin.Admin/create');
-        Route::post('admin/save/:id', 'admin.Admin/save');
-        Route::post('admin/delete/:id', 'admin.Admin/delete');
-        Route::post('admin/modify/:id', 'admin.Admin/modify');
-        Route::get('admin/login_log', 'admin.Admin/login_log');
-        Route::get('admin/do_log', 'admin.Admin/do_log');
-        Route::post('admin/do_log_type', 'admin.Admin/do_log_type');
-        Route::get('admin/login_status', 'admin.Admin/login_status');
-        Route::post('admin/del_login_status', 'admin.Admin/del_login_status');
+        Route::get('admin/index', 'admin.AdminController/index');
+        Route::get('admin/read/:id', 'admin.AdminController/read');
+        Route::post('admin/create', 'admin.AdminController/create');
+        Route::post('admin/save/:id', 'admin.AdminController/save');
+        Route::post('admin/delete/:id', 'admin.AdminController/delete');
+        Route::post('admin/modify/:id', 'admin.AdminController/modify');
+        Route::get('admin/login_log', 'admin.AdminController/login_log');
+        Route::get('admin/do_log', 'admin.AdminController/do_log');
+        Route::post('admin/do_log_type', 'admin.AdminController/do_log_type');
+        Route::get('admin/login_status', 'admin.AdminController/login_status');
+        Route::post('admin/del_login_status', 'admin.AdminController/del_login_status');
 
         // 角色管理（权限点 role/*）
-        Route::get('role/index', 'admin.Role/index');
-        Route::get('role/read/:id', 'admin.Role/read');
-        Route::post('role/list', 'admin.Role/list');
-        Route::post('role/save/:id', 'admin.Role/save');
-        Route::post('role/create', 'admin.Role/create');
-        Route::post('role/delete/:id', 'admin.Role/delete');
-        Route::post('role/modify_role/:id', 'admin.Role/modify_role');
+        Route::get('role/index', 'admin.RoleController/index');
+        Route::get('role/read/:id', 'admin.RoleController/read');
+        Route::post('role/list', 'admin.RoleController/list');
+        Route::post('role/save/:id', 'admin.RoleController/save');
+        Route::post('role/create', 'admin.RoleController/create');
+        Route::post('role/delete/:id', 'admin.RoleController/delete');
+        Route::post('role/modify_role/:id', 'admin.RoleController/modify_role');
 
         // 菜单/接口权限管理（权限点 router/*）
-        Route::get('router/index', 'admin.Router/index');
-        Route::get('router/read/:id', 'admin.Router/read');
-        Route::post('router/list', 'admin.Router/list');
-        Route::post('router/create', 'admin.Router/create');
-        Route::post('router/save/:id', 'admin.Router/save');
-        Route::post('router/delete/:id', 'admin.Router/delete');
+        Route::get('router/index', 'admin.RouterController/index');
+        Route::get('router/read/:id', 'admin.RouterController/read');
+        Route::post('router/list', 'admin.RouterController/list');
+        Route::post('router/create', 'admin.RouterController/create');
+        Route::post('router/save/:id', 'admin.RouterController/save');
+        Route::post('router/delete/:id', 'admin.RouterController/delete');
 
         // 系统配置中心 + 字典（权限点 sys/*；字典管理为 MKSHOP 新增权限点）
-        Route::get('sys/config_group_form', 'admin.Sys/config_group_form');
-        Route::post('sys/save_config_group', 'admin.Sys/save_config_group');
-        Route::get('sys/config_group_list', 'admin.Sys/config_group_list');
-        Route::get('sys/dict_options', 'admin.Sys/dict_options');
-        Route::get('sys/dict_index', 'admin.Sys/dict_index');
-        Route::post('sys/dict_save', 'admin.Sys/dict_save');
-        Route::post('sys/dict_delete', 'admin.Sys/dict_delete');
+        Route::get('sys/config_group_form', 'admin.SysController/config_group_form');
+        Route::post('sys/save_config_group', 'admin.SysController/save_config_group');
+        Route::get('sys/config_group_list', 'admin.SysController/config_group_list');
+        Route::get('sys/dict_options', 'admin.SysController/dict_options');
+        Route::get('sys/dict_index', 'admin.SysController/dict_index');
+        Route::post('sys/dict_save', 'admin.SysController/dict_save');
+        Route::post('sys/dict_delete', 'admin.SysController/dict_delete');
 
         // 文件（权限点 file/*）
         Route::get('file/index', 'admin.FileController/index');
