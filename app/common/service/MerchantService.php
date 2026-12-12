@@ -148,6 +148,45 @@ class MerchantService
         }
         return $merchant;
     }
+
+    /**
+     * 商户商品数（按 uid 聚合，红线：软删过滤）
+     */
+    public static function goodsCountByUids(array $uids): array
+    {
+        $rows = Db::name('goods')->whereIn('uid', $uids)->where('delete_time', 0)
+            ->group('uid')->field('uid,COUNT(*) AS c')->select()->toArray();
+        $out = [];
+        foreach ($rows as $r) { $out[(int) $r['uid']] = (int) $r['c']; }
+        return $out;
+    }
+
+    /**
+     * 商户订单数（按 supplier_id 聚合，红线：软删过滤）
+     */
+    public static function orderCountBySuppliers(array $uids): array
+    {
+        $rows = Db::name('order')->whereIn('supplier_id', $uids)->where('delete_time', 0)
+            ->group('supplier_id')->field('supplier_id,COUNT(*) AS c')->select()->toArray();
+        $out = [];
+        foreach ($rows as $r) { $out[(int) $r['supplier_id']] = (int) $r['c']; }
+        return $out;
+    }
+
+    /**
+     * 商户近 7 日销售日报（红线：软删过滤）
+     */
+    public static function dailySales(int $uid, int $weekStart): array
+    {
+        return Db::name('order')
+            ->where('supplier_id', $uid)
+            ->where('delete_time', 0)
+            ->where('create_time', '>=', $weekStart)
+            ->field("FROM_UNIXTIME(create_time,'%Y-%m-%d') AS day, COUNT(*) AS orders, SUM(total_price) AS sales")
+            ->group('day')
+            ->order('day asc')
+            ->select()->toArray();
+    }
 }
 
     /**
