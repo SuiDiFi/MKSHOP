@@ -9,12 +9,12 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\Goods;
+use app\common\service\GoodsService;
 use app\common\model\GoodsCategory;
 use app\common\model\GoodsStock;
 use app\common\model\GoodsTags;
 use app\common\model\SysDict;
 use mks\traits\CurdTrait;
-use think\facade\Db;
 
 class GoodsController extends Base
 {
@@ -442,9 +442,7 @@ class GoodsController extends Base
             foreach ($affected as $cid) {
                 $cid = (int) $cid;
                 if ($cid > 0) {
-                    GoodsCategory::where('id', $cid)->update([
-                        'goods_num' => Db::name('goods')->whereRaw('FIND_IN_SET(?, category_ids)', [$cid])->where('delete_time', 0)->count(),
-                    ]);
+                    GoodsService::refreshCategoryGoodsNum($cid);
                 }
             }
         return $this->ok($row, $msg);

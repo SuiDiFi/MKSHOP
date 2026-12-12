@@ -9,6 +9,7 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\UserPriceTpl;
+use app\common\service\UserPriceTplService;
 use mks\traits\CurdTrait;
 
 
@@ -40,8 +41,9 @@ class UserPriceTplController extends Base
         $list   = (array) ($data['data']['list'] ?? []);
         $ids    = array_column($list, 'id');
         if ($ids !== []) {
-            $userCount  = Db::name('user_price_tpl_user')->whereIn('tpl_id', $ids)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
-            $goodsCount = Db::name('user_price_tpl_goods')->whereIn('tpl_id', $ids)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
+            $counts = UserPriceTplService::bindingCounts($ids);
+            $userCount  = $counts['user'];
+            $goodsCount = $counts['goods'];
             foreach ($list as &$row) {
                 $row['user_count']  = (int) ($userCount[$row['id']] ?? 0);
                 $row['goods_count'] = (int) ($goodsCount[$row['id']] ?? 0);
@@ -62,8 +64,9 @@ class UserPriceTplController extends Base
             return $this->fail('模板不存在');
         }
         $arr = $row->toArray();
-        $arr['user_ids']  = Db::name('user_price_tpl_user')->where('tpl_id', $id)->column('uid');
-        $arr['goods_ids'] = Db::name('user_price_tpl_goods')->where('tpl_id', $id)->column('goods_id');
+        $ids = UserPriceTplService::bindingIds($id);
+        $arr['user_ids']  = $ids['user'];
+        $arr['goods_ids'] = $ids['goods'];
         return $this->ok($arr);
     }
 

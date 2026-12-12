@@ -14,7 +14,7 @@ use app\common\model\CardCate;
 use app\common\model\CardHistory;
 use mks\traits\CurdTrait;
 use mks\util\Crypt;
-use think\facade\Db;
+use app\common\service\CardBatchService;
 
 class CardController extends Base
 {
@@ -215,10 +215,7 @@ class CardController extends Base
         $count = count($ids);
         // 静态查询 delete() 在 defaultSoftDelete=0 时会被框架写成 delete_time=0（无效），
         // 批量软删必须显式 UPDATE（红线：软删统一 delete_time）
-        Db::name('card')->whereIn('id', $ids)->where('delete_time', 0)->update([
-            'delete_time' => time(),
-            'update_time' => time(),
-        ]);
+        CardBatchService::softDelete($ids);
         \app\common\service\CardService::refreshCateNum($cateId);
         return $this->ok(['deleted' => $count], "已删除 {$count} 条");
     }
