@@ -7,6 +7,7 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\GoodsCategory;
+use app\common\service\GoodsService;
 use mks\traits\CurdTrait;
 use think\facade\Db;
 
@@ -124,7 +125,7 @@ class GoodsCategoryController extends Base
         if ((int) $row->getAttr('has_child') === 1 || GoodsCategory::where('pid', $id)->count() > 0) {
             return $this->fail('请先删除子分类');
         }
-        $goodsNum = Db::name('goods')->whereRaw('FIND_IN_SET(?, category_ids)', [$id])->where('delete_time', 0)->count();
+        $goodsNum = GoodsService::goodsNumInCategory($id);
         if ($goodsNum > 0) {
             return $this->fail('该分类下仍有商品，请先移除商品');
         }

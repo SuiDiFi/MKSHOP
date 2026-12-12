@@ -14,10 +14,10 @@ use app\common\model\MemberCollect;
 use app\common\model\MemberCollectWay;
 use app\common\model\MemberSupply;
 use app\common\model\Merchant;
+use app\common\service\MerchantService;
 use app\common\model\MerchantApply;
 use app\common\model\Order;
 use app\common\model\OrderSupply;
-use app\common\service\MerchantService;
 use app\common\service\WithdrawService;
 use mks\BaseController;
 use mks\util\SysConfig;
@@ -93,14 +93,7 @@ class ConsoleController extends BaseController
         $supplyQ  = OrderSupply::where('supply_id', $uid);
 
         $weekStart = strtotime('-6 days', $today);
-        $daily = Db::name('order')
-            ->where('supplier_id', $uid)
-            ->where('delete_time', 0)
-            ->where('create_time', '>=', $weekStart)
-            ->field("FROM_UNIXTIME(create_time,'%Y-%m-%d') AS day, COUNT(*) AS orders, SUM(total_price) AS sales")
-            ->group('day')
-            ->order('day asc')
-            ->select()->toArray();
+        $daily = MerchantService::dailySales($uid, $weekStart);
 
         return $this->ok([
             'merchant' => [
