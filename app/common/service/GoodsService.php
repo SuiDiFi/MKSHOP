@@ -15,7 +15,7 @@ class GoodsService
      * 批量上下架 / 批量删除（status 8=下架）
      * @return array{success:int,skipped:array}
      */
-    public static function batchStatus(array $ids, int $target, bool $delete = false): array
+    public static function batchStatus(array $ids, int $target): array
     {
         $success = 0;
         $skipped = [];
@@ -23,7 +23,7 @@ class GoodsService
         try {
             foreach ($ids as $id) {
                 $query = Goods::where('id', $id);
-                if ($delete) {
+                if ($target === 8) {
                     $query->where('status', '<>', 8);
                 } else {
                     $query->where('status', 8);
