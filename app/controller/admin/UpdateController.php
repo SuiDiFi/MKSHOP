@@ -1,6 +1,6 @@
 <?php
 // +----------------------------------------------------------------------
-// | 后台 · 系统更新（「系统更新」页：读 build-info → 校验更新包 → 确认更新）
+// | 后台 · 系统更新（「系统更新」页：本地包上传 + GitHub 在线更新）
 // +----------------------------------------------------------------------
 declare (strict_types = 1);
 
@@ -17,17 +17,18 @@ class UpdateController extends Base
     public function info()
     {
         $root = dirname(__DIR__, 3);
-        $info = ['commit' => '', 'built_at' => 0, 'db_migration_version' => ''];
+        $info = ['commit' => '', 'version' => '', 'built_at' => 0, 'db_migration_version' => ''];
         $file = "{$root}/build-info.json";
         if (is_file($file)) {
             $data = json_decode((string) file_get_contents($file), true);
             if (is_array($data)) {
                 $info['commit'] = (string) ($data['commit'] ?? '');
+                $info['version'] = (string) ($data['version'] ?? '');
                 $info['built_at'] = (int) ($data['built_at'] ?? 0);
                 $info['db_migration_version'] = (string) ($data['db_migration_version'] ?? '');
             }
         }
-        $info['db_migration_version'] = (string) \app\common\service\UpdateService::latestDbMigration($root);
+        $info['db_migration_version'] = (string) UpdateService::latestDbMigration($root);
         return $this->ok($info);
     }
 
@@ -77,6 +78,86 @@ class UpdateController extends Base
             'applied' => $res['applied'],
             'backup' => $res['backup'],
         ], $res['msg']);
+    }
+
+    /**
+     * GitHub：检查最新版本（配置仓库地址 + Token 后对比）
+     * POST {repo_url: ..., token: ...}（token 可留空沿用已保存配置）
+     */
+    public function githubCheck()
+    {
+        $root = dirname(__DIR__, 3);
+        $body = (array) $this->request->post();
+        $res = UpdateService::githubCheck($root, $body);
+        if (!$res['ok']) {
+            return $this->fail($res['msg']);
+        }
+        return $this->ok([
+            'has_new' => $res['has_new'],
+            'tag' => $res['tag'],
+            'current' => $res['current'],
+        ], $res['msg']);
+    }
+
+    /**
+     * GitHub：下载最新版本 → 按白名单重建受控包 → 校验 → 暂存待确认
+     * POST {repo_url: ..., token: ..., force: 1?}
+     */
+    public function githubDownload()
+    {
+        $root = dirname(__DIR__, 3);
+        $body = (array) $this->request->post();
+        $res = UpdateService::githubDownload($root, $body);
+        if (!$res['ok']) {
+            return $this->fail($res['msg']);
+        }
+        return $this->ok([
+            'version' => $res['version'],
+            'files' => $res['files'],
+            'pending' => $res['pending'],
+        ], $res['msg']);
+    }
+
+    /**
+     * GitHub 更新配置：查看
+     * GET /admin/update/github_cfg
+     */
+    public function githubCfg()
+    {
+        $root = dirname(__DIR__, 3);
+        $cfg = UpdateService::githubCfg($root);
+        return $this->ok([
+            'repo_url' => $cfg['repo_url'],
+            'token_set' => $cfg['token'] !== '',
+        ]);
+    }
+
+    /**
+     * GitHub 更新配置：保存
+     * POST {repo_url: ..., token: ...}
+     */
+    public function githubCfgSave()
+    {
+        $root = dirname(__DIR__, 3);
+        $body = (array) $this->request->post();
+        $repoUrl = trim((string) ($body['repo_url'] ?? ''));
+        $token = (string) ($body['token'] ?? '');
+        if ($repoUrl === '') {
+            return $this->fail('请填写仓库地址');
+        }
+        UpdateService::saveGithubCfg($root, ['repo_url' => $repoUrl, 'token' => $token]);
+        return $this->ok(null, '配置已保存');
+    }
+
+    /**
+     * GitHub 更新配置：移除
+     * POST {}
+     */
+    public function githubCfgRemove()
+    {
+        $root = dirname(__DIR__, 3);
+        UpdateService::removeGithubCfg($root);
+        return $this->ok(null, '已移除 GitHub 更新配置');
     }
 
     /**

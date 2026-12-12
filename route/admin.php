@@ -298,11 +298,16 @@ Route::group('admin', function () {
         Route::get('goods_statics_trend', 'admin.StaticsController/goodsStaticsTrend');
         Route::get('user_statics', 'admin.StaticsController/userStatics');
         Route::get('user_statics_trend', 'admin.StaticsController/userStaticsTrend');
-        // 系统更新（权限点 update/*；M9 构建信息 + 更新器）
+        // 系统更新（权限点 update/*；M9 构建信息 + 更新器；GitHub 在线更新 update/github/*）
         Route::get('update/info', 'admin.UpdateController/info');
         Route::post('update/validate', 'admin.UpdateController/validate');
         Route::post('update/apply', 'admin.UpdateController/apply');
         Route::get('update/backups', 'admin.UpdateController/backups');
+        Route::post('update/github_check', 'admin.UpdateController/githubCheck');
+        Route::post('update/github_download', 'admin.UpdateController/githubDownload');
+        Route::get('update/github_cfg', 'admin.UpdateController/githubCfg');
+        Route::post('update/github_cfg', 'admin.UpdateController/githubCfgSave');
+        Route::post('update/github_cfg_remove', 'admin.UpdateController/githubCfgRemove');
 
         // 物化表手动回算（权限点 statics_aggregate，M8 新增登记）
         Route::post('statics_aggregate', 'admin.StaticsController/aggregate');

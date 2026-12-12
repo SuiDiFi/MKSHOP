@@ -2,6 +2,7 @@
 // +----------------------------------------------------------------------
 // | 系统更新服务（后台「系统更新」页后端：校验包 → 备份 → 解包覆盖 → 执行迁移 → 回写 build-info）
 // | 红线：更新包只含清单内文件（白名单校验）；备份为目录级快照；迁移复用 Upgrade 命令的记录表
+// | GitHub 在线更新：仓库 zipball → 按白名单重建受控包（manifest.txt）→ 走同一套校验/应用
 // +----------------------------------------------------------------------
 declare (strict_types = 1);
 
@@ -35,10 +36,11 @@ class UpdateService
     /** 备份目录根（runtime 下，runtime 不随包覆盖） */
     private const BACKUP_ROOT = 'runtime/backup';
 
-    /**
-     * 发布包内清单文件名（更新包根目录下的清单，逐文件校验存在性）
-     */
+    /** 发布包内清单文件名（更新包根目录下的清单，逐文件校验存在性） */
     private const MANIFEST_NAME = 'manifest.txt';
+
+    /** GitHub 更新配置（runtime 下，不随更新包覆盖；token 明文存于服务器 runtime，仅后台可达） */
+    private const GH_CONFIG = 'runtime/github_update.json';
 
     /**
      * 校验更新包：zip 魔数 + 大小 + 清单内每个文件都在包内且路径在白名单
@@ -165,9 +167,10 @@ class UpdateService
             return ['ok' => false, 'msg' => '更新失败已回滚：' . $e->getMessage(), 'backup' => $backupDir, 'applied' => 0];
         }
 
-        // 4. 回写 build-info.json（commit/built_at/db_migration_version）
+        // 4. 回写 build-info.json（schema/version/commit/built_at/db_migration_version）
         $info = [
             'schema' => 1,
+            'version' => $v['version'] ?? '',
             'commit' => $v['version'] ?? '',
             'built_at' => time(),
             'db_migration_version' => self::latestDbMigration($root),
@@ -269,5 +272,238 @@ class UpdateService
             }
         }
         return null;
+    }
+
+    // ── GitHub 在线更新 ─────────────────────────────────────────────
+
+    /**
+     * 当前版本（build-info.json 的 version 字段）
+     */
+    public static function currentVersion(string $root): string
+    {
+        $file = "{$root}/build-info.json";
+        if (is_file($file)) {
+            $data = json_decode((string) file_get_contents($file), true);
+            if (is_array($data) && !empty($data['version'])) {
+                return (string) $data['version'];
+            }
+        }
+        return '';
+    }
+
+    /**
+     * 读取 GitHub 更新配置（runtime/github_update.json）
+     */
+    public static function githubCfg(string $root): array
+    {
+        $cfg = ['repo_url' => '', 'token' => ''];
+        $file = "{$root}/" . self::GH_CONFIG;
+        if (is_file($file)) {
+            $data = json_decode((string) file_get_contents($file), true);
+            if (is_array($data)) {
+                $cfg['repo_url'] = (string) ($data['repo_url'] ?? '');
+                $cfg['token'] = (string) ($data['token'] ?? '');
+            }
+        }
+        return $cfg;
+    }
+
+    /**
+     * 保存 GitHub 更新配置
+     */
+    public static function saveGithubCfg(string $root, array $cfg): void
+    {
+        $file = "{$root}/" . self::GH_CONFIG;
+        @mkdir(dirname($file), 0775, true);
+        file_put_contents($file, json_encode([
+            'repo_url' => (string) ($cfg['repo_url'] ?? ''),
+            'token' => (string) ($cfg['token'] ?? ''),
+        ], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . "\n");
+    }
+
+    /**
+     * 移除 GitHub 更新配置
+     */
+    public static function removeGithubCfg(string $root): void
+    {
+        $file = "{$root}/" . self::GH_CONFIG;
+        if (is_file($file)) {
+            @unlink($file);
+        }
+    }
+
+    /**
+     * 仓库地址 → GitHub API 根（https://github.com/owner/repo → https://api.github.com/repos/owner/repo）
+     */
+    private static function githubApiRoot(string $repoUrl): ?string
+    {
+        $repoUrl = trim($repoUrl);
+        if ($repoUrl === '') {
+            return null;
+        }
+        if (preg_match('#^https?://github\.com/([^/]+)/([^/?#]+?)(?:\.git)?(?:[/?#].*)?$#i', $repoUrl, $m)) {
+            return 'https://api.github.com/repos/' . rawurlencode($m[1]) . '/' . rawurlencode($m[2]);
+        }
+        return null;
+    }
+
+    /**
+     * GitHub 请求上下文（token 走 Authorization；禁自动重定向，跨域重定向手动带 token 跟随）
+     */
+    private static function githubCtx(string $token): array
+    {
+        $headers = "Accept: application/vnd.github+json\r\n" .
+            "User-Agent: MKSHOP-Updater\r\n";
+        if ($token !== '') {
+            $headers .= "Authorization: Bearer {$token}\r\n";
+        }
+        return stream_context_create([
+            'http' => [
+                'method' => 'GET',
+                'header' => $headers,
+                'timeout' => 30,
+                'follow_location' => 0,
+            ],
+        ]);
+    }
+
+    /**
+     * 去掉 tag 的 v 前缀（v1.2.3 → 1.2.3）
+     */
+    private static function normalizeTag(string $tag): string
+    {
+        return preg_replace('/^v/i', '', trim($tag)) ?? '';
+    }
+
+    /**
+     * GitHub：检查最新版本（releases/latest）
+     * body: ['repo_url' => ..., 'token' => ...]（空串表示沿用已保存配置）
+     * 返回 ['ok'=>bool, 'msg'=>string, 'has_new'=>bool, 'tag'=>string, 'current'=>string]
+     */
+    public static function githubCheck(string $root, array $body): array
+    {
+        $cfg = self::githubCfg($root);
+        $repoUrl = trim((string) ($body['repo_url'] ?? ''));
+        $token = (string) ($body['token'] ?? '');
+        if ($repoUrl !== '') {
+            $cfg['repo_url'] = $repoUrl;
+        }
+        if ($token !== '') {
+            $cfg['token'] = $token;
+            self::saveGithubCfg($root, $cfg);
+        }
+        $api = self::githubApiRoot($cfg['repo_url']);
+        if ($api === null) {
+            return ['ok' => false, 'msg' => '仓库地址格式错误（示例：https://github.com/owner/repo）', 'has_new' => false, 'tag' => '', 'current' => ''];
+        }
+        $res = @file_get_contents($api . '/releases/latest', false, self::githubCtx($cfg['token']));
+        if ($res === false) {
+            return ['ok' => false, 'msg' => 'GitHub 连接失败（检查仓库地址 / Token / 网络）', 'has_new' => false, 'tag' => '', 'current' => ''];
+        }
+        $data = json_decode((string) $res, true);
+        if (!is_array($data) || empty($data['tag_name'])) {
+            return ['ok' => false, 'msg' => 'GitHub 返回数据异常（仓库可能没有 Release）', 'has_new' => false, 'tag' => '', 'current' => ''];
+        }
+        $tag = self::normalizeTag((string) $data['tag_name']);
+        $cur = self::currentVersion($root);
+        $hasNew = $tag !== '' && ($cur === '' || version_compare($tag, $cur, '>'));
+        return ['ok' => true, 'msg' => '检查完成', 'has_new' => $hasNew, 'tag' => $tag, 'current' => $cur];
+    }
+
+    /**
+     * GitHub：下载最新版本 zipball → 按白名单重建受控包（manifest.txt）→ 校验 → 暂存待确认
+     * body: ['repo_url' => ..., 'token' => ..., 'force' => 1]（force=1 跳过「已是最新」拦截）
+     * 返回 ['ok'=>bool, 'msg'=>string, 'version'=>string|null, 'files'=>int, 'pending'=>string]
+     */
+    public static function githubDownload(string $root, array $body): array
+    {
+        $chk = self::githubCheck($root, $body);
+        if (!$chk['ok']) {
+            return ['ok' => false, 'msg' => $chk['msg'], 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+        if (!$chk['has_new'] && empty($body['force'])) {
+            return ['ok' => false, 'msg' => '当前已是最新版本（可在仓库地址旁强制重新下载校验）', 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+
+        $cfg = self::githubCfg($root);
+        $api = self::githubApiRoot($cfg['repo_url']);
+        $stamp = date('Ymd_His');
+        $rawTmp = "{$root}/runtime/update_tmp_{$stamp}.zip";
+        $newZip = "{$root}/runtime/update_new_{$stamp}.zip";
+
+        // 1. 下载 zipball（302 跨域重定向手动跟随，token 显式携带）
+        $url = $api . '/zipball/latest';
+        $headers = @get_headers($url, 1, self::githubCtx($cfg['token']));
+        if (is_array($headers) && isset($headers[0]) && strpos((string) $headers[0], '200') === false) {
+            if (is_array($headers) && isset($headers['Location'])) {
+                $url = (string) $headers['Location'];
+            } else {
+                return ['ok' => false, 'msg' => 'GitHub 下载失败（无重定向目标）', 'version' => null, 'files' => 0, 'pending' => ''];
+            }
+        }
+        $raw = @file_get_contents($url, false, self::githubCtx($cfg['token']));
+        if ($raw === false || strlen($raw) > self::MAX_PACK_SIZE) {
+            @unlink($rawTmp);
+            return ['ok' => false, 'msg' => 'GitHub 下载失败或包超过 60MB', 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+        @mkdir("{$root}/runtime", 0775, true);
+        file_put_contents($rawTmp, $raw);
+
+        // 2. 从 zipball 按白名单重建受控包（zipball 前缀目录 SuiDiFi-MKSHOP-<sha>/ 去掉）
+        $src = new \ZipArchive();
+        if ($src->open($rawTmp) !== true) {
+            @unlink($rawTmp);
+            return ['ok' => false, 'msg' => '下载的包无法打开', 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+        $pairs = [];
+        for ($i = 0; $i < $src->numFiles; $i++) {
+            $name = (string) $src->getNameIndex($i);
+            if ($name === '' || $name === '.' || substr($name, -1) === '/') {
+                continue; // 目录条目
+            }
+            $pos = strpos($name, '/');
+            $path = $pos === false ? $name : substr($name, $pos + 1);
+            if ($path === '' || $path === '.' || !self::isAllowed($path)) {
+                continue; // 不在白名单（.env / .git / runtime 等）一律排除
+            }
+            $pairs[] = ['orig' => $name, 'path' => $path];
+        }
+        if ($pairs === []) {
+            $src->close();
+            @unlink($rawTmp);
+            return ['ok' => false, 'msg' => '仓库内没有可更新的白名单文件', 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+
+        $dest = new \ZipArchive();
+        if ($dest->open($newZip, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+            $src->close();
+            @unlink($rawTmp);
+            return ['ok' => false, 'msg' => '受控包创建失败', 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+        $entries = [];
+        $manifest = "# version=" . $chk['tag'] . "\n";
+        foreach ($pairs as $p) {
+            $content = $src->getFromName($p['orig']);
+            if ($content === false) {
+                continue;
+            }
+            $dest->addFromString($p['path'], $content);
+            $entries[] = $p['path'];
+            $manifest .= $p['path'] . "\n";
+        }
+        $src->close();
+        $dest->addFromString(self::MANIFEST_NAME, $manifest);
+        $dest->close();
+        @unlink($rawTmp);
+
+        // 3. 走统一的包校验
+        $v = self::validatePackage($newZip);
+        if (!$v['ok']) {
+            @unlink($newZip);
+            return ['ok' => false, 'msg' => $v['msg'], 'version' => null, 'files' => 0, 'pending' => ''];
+        }
+        $pending = "update_{$stamp}.zip";
+        rename($newZip, "{$root}/runtime/{$pending}");
+        return ['ok' => true, 'msg' => '校验通过', 'version' => $v['version'], 'files' => $v['files'], 'pending' => $pending];
     }
 }
