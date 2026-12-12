@@ -60,4 +60,46 @@ class UserPriceTplService
             throw $e;
         }
     }
+
+    /**
+     * 列表补充：各模板已绑定用户数/商品数 [user=>[tpl_id=>n], goods=>[tpl_id=>n]]
+     */
+    public static function bindingCounts(array $tplIds): array
+    {
+        $userCount  = Db::name('user_price_tpl_user')->whereIn('tpl_id', $tplIds)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
+        $goodsCount = Db::name('user_price_tpl_goods')->whereIn('tpl_id', $tplIds)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
+        return ['user' => $userCount, 'goods' => $goodsCount];
+    }
+
+    /**
+     * 详情回显：已绑定用户/商品 id 列表
+     */
+    public static function bindingIds(int $tplId): array
+    {
+        return [
+            'user'  => Db::name('user_price_tpl_user')->where('tpl_id', $tplId)->column('uid'),
+            'goods' => Db::name('user_price_tpl_goods')->where('tpl_id', $tplId)->column('goods_id'),
+        ];
+    }
 }
+
+    /**
+     * 列表补充：各模板已绑定用户数/商品数 [user=>[tpl_id=>n], goods=>[tpl_id=>n]]
+     */
+    public static function bindingCounts(array $tplIds): array
+    {
+        $userCount  = Db::name('user_price_tpl_user')->whereIn('tpl_id', $tplIds)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
+        $goodsCount = Db::name('user_price_tpl_goods')->whereIn('tpl_id', $tplIds)->group('tpl_id')->column('COUNT(*)', 'tpl_id');
+        return ['user' => $userCount, 'goods' => $goodsCount];
+    }
+
+    /**
+     * 详情回显：已绑定用户/商品 id 列表
+     */
+    public static function bindingIds(int $tplId): array
+    {
+        return [
+            'user'  => Db::name('user_price_tpl_user')->where('tpl_id', $tplId)->column('uid'),
+            'goods' => Db::name('user_price_tpl_goods')->where('tpl_id', $tplId)->column('goods_id'),
+        ];
+    }

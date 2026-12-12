@@ -8,6 +8,7 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\GoodsReadyPrice;
+use app\common\service\GoodsNameService;
 use mks\traits\CurdTrait;
 
 class PriceReadyController extends Base
@@ -38,7 +39,7 @@ class PriceReadyController extends Base
         $data   = $result->getData();
         $list   = (array) ($data['data']['list'] ?? []);
         $gids   = array_values(array_unique(array_filter(array_map('intval', array_column($list, 'goods_id')))));
-        $names  = $gids === [] ? [] : \think\facade\Db::name('goods')->whereIn('id', $gids)->column('goods_name', 'id');
+        $names  = GoodsNameService::namesByIds($gids);
         foreach ($list as &$row) {
             $gid = (int) ($row['goods_id'] ?? 0);
             $row['goods_name'] = $gid > 0 ? (string) ($names[$gid] ?? '') : '';

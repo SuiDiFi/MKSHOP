@@ -63,4 +63,50 @@ class GoodsService
             throw $e;
         }
     }
+
+    /**
+     * 分类商品数回算（分类编辑后冗余字段刷新，红线：FIND_IN_SET 参数绑定）
+     */
+    public static function refreshCategoryGoodsNum(int $categoryId): void
+    {
+        $num = self::goodsNumInCategory($categoryId);
+        Db::name('goods')
+            ->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId])
+            ->where('delete_time', 0)
+            ->update(['goods_num' => $num]);
+    }
+
+    /**
+     * 分类下商品数（FIND_IN_SET 参数绑定）
+     */
+    public static function goodsNumInCategory(int $categoryId): int
+    {
+        return Db::name('goods')
+            ->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId])
+            ->where('delete_time', 0)
+            ->count();
+    }
 }
+
+    /**
+     * 分类商品数回算（分类编辑后冗余字段刷新，红线：FIND_IN_SET 参数绑定）
+     */
+    public static function refreshCategoryGoodsNum(int $categoryId): void
+    {
+        $num = self::goodsNumInCategory($categoryId);
+        Db::name('goods')
+            ->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId])
+            ->where('delete_time', 0)
+            ->update(['goods_num' => $num]);
+    }
+
+    /**
+     * 分类下商品数（FIND_IN_SET 参数绑定）
+     */
+    public static function goodsNumInCategory(int $categoryId): int
+    {
+        return Db::name('goods')
+            ->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId])
+            ->where('delete_time', 0)
+            ->count();
+    }
