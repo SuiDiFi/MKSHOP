@@ -298,6 +298,12 @@ Route::group('admin', function () {
         Route::get('goods_statics_trend', 'admin.StaticsController/goodsStaticsTrend');
         Route::get('user_statics', 'admin.StaticsController/userStatics');
         Route::get('user_statics_trend', 'admin.StaticsController/userStaticsTrend');
+        // 系统更新（权限点 update/*；M9 构建信息 + 更新器）
+        Route::get('update/info', 'admin.UpdateController/info');
+        Route::post('update/validate', 'admin.UpdateController/validate');
+        Route::post('update/apply', 'admin.UpdateController/apply');
+        Route::get('update/backups', 'admin.UpdateController/backups');
+
         // 物化表手动回算（权限点 statics_aggregate，M8 新增登记）
         Route::post('statics_aggregate', 'admin.StaticsController/aggregate');
     })->middleware([

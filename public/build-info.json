@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "commit": "",
+  "built_at": 0,
+  "db_migration_version": "",
+  "note": "发布包携带；部署实例由更新器在每次更新后回写实际值。空字段表示尚未发布/未更新。"
+}
