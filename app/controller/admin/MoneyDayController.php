@@ -8,10 +8,9 @@ namespace app\controller\admin;
 
 use app\common\service\MoneyDayService;
 use app\common\model\MemberMoney;
-use mks\BaseController;
 use think\facade\Db;
 
-class MoneyDayController extends BaseController
+class MoneyDayController extends Base
 {
     /**
      * 客户对账列表

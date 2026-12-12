@@ -7,9 +7,8 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\OrderCommission;
-use mks\BaseController;
 
-class CommissionController extends BaseController
+class CommissionController extends Base
 {
     /**
      * 佣金记录列表

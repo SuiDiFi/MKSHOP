@@ -7,9 +7,8 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\MemberMoney;
-use mks\BaseController;
 
-class MemberMoneyController extends BaseController
+class MemberMoneyController extends Base
 {
     /**
      * 资金明细列表

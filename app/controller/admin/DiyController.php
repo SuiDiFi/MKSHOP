@@ -7,10 +7,9 @@ declare (strict_types = 1);
 namespace app\controller\admin;
 
 use app\common\model\DiyPage;
-use mks\BaseController;
 use think\facade\Db;
 
-class DiyController extends BaseController
+class DiyController extends Base
 {
     /**
      * 页面列表（MVP：PC 首页一条，不存在则自动创建）

@@ -113,7 +113,7 @@ class GoodsController extends Base
         $page  = max(1, (int) $this->request->param('page', 1));
         $limit = min(200, max(1, (int) $this->request->param('limit', 15)));
         $query = $this->crudQuery($this->crudModel())
-            ->whereRaw('FIND_IN_SET(' . $categoryId . ', category_ids)');
+            ->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId]);
         $total = (clone $query)->count();
         $list  = $query->page($page, $limit)->select()->toArray();
         return ['list' => $list, 'count' => $total];
@@ -127,7 +127,7 @@ class GoodsController extends Base
         $categoryId = (int) $this->request->param('category_id', 0);
         $query = $this->crudQuery(new Goods());
         if ($categoryId > 0) {
-            $query = $query->whereRaw('FIND_IN_SET(' . $categoryId . ', category_ids)');
+            $query = $query->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId]);
         }
         $rows = $query->limit(5000)->select()->toArray();
         $typeMap = [1 => '卡密', 2 => '手工', 3 => '自动', 4 => '实物'];
@@ -301,30 +301,8 @@ class GoodsController extends Base
             return $this->fail('单次最多操作 200 个商品');
         }
 
-        $success = 0;
-        $skipped = [];
-        Db::startTrans();
-        try {
-            foreach ($ids as $id) {
-                $query = Goods::where('id', $id);
-                if ($target === 8) {
-                    $query->where('status', '<>', 8);
-                } else {
-                    $query->where('status', 8);
-                }
-                $affected = $query->update(['status' => $target, 'status_time' => time()]);
-                if ($affected > 0) {
-                    $success++;
-                } else {
-                    $skipped[] = $id;
-                }
-            }
-            Db::commit();
-        } catch (\Throwable $e) {
-            Db::rollback();
-            return $this->fail('批量操作失败：' . $e->getMessage());
-        }
-        return $this->ok(['success' => $success, 'skipped' => $skipped], $message);
+        $result = \app\common\service\GoodsService::batchStatus($ids, $target);
+        return $this->ok(['success' => $result['success'], 'skipped' => $result['skipped']], $message);
     }
 
     /**
@@ -336,18 +314,9 @@ class GoodsController extends Base
         if ($items === []) {
             return $this->fail('没有需要排序的数据');
         }
-        Db::startTrans();
         try {
-            foreach ($items as $it) {
-                $id   = (int) ($it['id'] ?? 0);
-                $sort = (int) ($it['sort'] ?? 0);
-                if ($id > 0) {
-                    Goods::where('id', $id)->update(['sort' => $sort]);
-                }
-            }
-            Db::commit();
+            \app\common\service\GoodsService::batchSort($items);
         } catch (\Throwable $e) {
-            Db::rollback();
             return $this->fail('排序失败：' . $e->getMessage());
         }
         return $this->ok([], '排序已更新');
@@ -411,7 +380,7 @@ class GoodsController extends Base
         $query = $this->crudQuery(new Goods(), ['status']);
         $categoryId = (int) $this->request->param('category_id', 0);
         if ($categoryId > 0) {
-            $query->whereRaw('FIND_IN_SET(' . $categoryId . ', category_ids)');
+            $query->whereRaw('FIND_IN_SET(?, category_ids)', [$categoryId]);
         }
 
         $byStatus = [];
@@ -474,7 +443,7 @@ class GoodsController extends Base
                 $cid = (int) $cid;
                 if ($cid > 0) {
                     GoodsCategory::where('id', $cid)->update([
-                        'goods_num' => Db::name('goods')->whereRaw("FIND_IN_SET({$cid}, category_ids)")->where('delete_time', 0)->count(),
+                        'goods_num' => Db::name('goods')->whereRaw('FIND_IN_SET(?, category_ids)', [$cid])->where('delete_time', 0)->count(),
                     ]);
                 }
             }
