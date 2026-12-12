@@ -10,5 +10,5 @@ Route::group('api', function () {
     });
 
     // 渠道订单异步回调（上游 → 我方；自带验签，无鉴权中间件）
-    Route::post('v2/order/notify', 'api.Notify/order');
+    Route::post('v2/order/notify', 'api.NotifyController/order');
 })->middleware([\mks\middleware\Cors::class]);

@@ -18,7 +18,7 @@ use mks\BaseController;
 use mks\util\Crypt;
 use think\Response;
 
-class Notify extends BaseController
+class NotifyController extends BaseController
 {
     /**
      * 渠道订单异步回调入口

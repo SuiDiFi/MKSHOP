@@ -10,7 +10,7 @@ use app\common\model\AdminRouter;
 use mks\middleware\AdminAuth;
 use mks\traits\CurdTrait;
 
-class Router extends Base
+class RouterController extends Base
 {
     use CurdTrait;
 
