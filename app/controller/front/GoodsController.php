@@ -9,6 +9,7 @@ namespace app\controller\front;
 use app\common\model\Goods;
 use app\common\model\Member;
 use app\common\service\OrderService;
+use app\common\service\CardStockService;
 use mks\BaseController;
 
 class GoodsController extends BaseController
@@ -166,7 +167,7 @@ class GoodsController extends BaseController
         if ((int) $goods->getAttr('goods_type') === 1) {
             $stock = OrderService::cardStockOf($goods);
             if ($stock !== null) {
-                $stockNum = (int) \think\facade\Db::name('card_cate')->where('id', (int) $stock->getAttr('card_cate_id'))->value('card_num');
+                $stockNum = CardStockService::cardCateNum((int) $stock->getAttr('card_cate_id'));
             }
         }
         $data['stock_real'] = $stockNum;
