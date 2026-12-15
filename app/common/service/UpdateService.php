@@ -341,7 +341,7 @@ class UpdateService
         if ($repoUrl === '') {
             return null;
         }
-        if (preg_match('#^https?://github\.com/([^/]+)/([^/?#]+?)(?:\.git)?(?:[/?#].*)?$#i', $repoUrl, $m)) {
+        if (preg_match('/^https?:\/\/github\.com\/([^\/]+)\/([^\/?#]+?)(?:\.git)?(?:[\/\?#].*)?$/i', $repoUrl, $m)) {
             return 'https://api.github.com/repos/' . rawurlencode($m[1]) . '/' . rawurlencode($m[2]);
         }
         return null;
@@ -350,7 +350,7 @@ class UpdateService
     /**
      * GitHub 请求上下文（token 走 Authorization；禁自动重定向，跨域重定向手动带 token 跟随）
      */
-    private static function githubCtx(string $token): array
+    private static function githubCtx(string $token)
     {
         $headers = "Accept: application/vnd.github+json\r\n" .
             "User-Agent: MKSHOP-Updater\r\n";
@@ -433,15 +433,19 @@ class UpdateService
 
         // 1. 下载 zipball（302 跨域重定向手动跟随，token 显式携带）
         $url = $api . '/zipball/latest';
-        $headers = @get_headers($url, 1, self::githubCtx($cfg['token']));
-        if (is_array($headers) && isset($headers[0]) && strpos((string) $headers[0], '200') === false) {
-            if (is_array($headers) && isset($headers['Location'])) {
-                $url = (string) $headers['Location'];
-            } else {
-                return ['ok' => false, 'msg' => 'GitHub 下载失败（无重定向目标）', 'version' => null, 'files' => 0, 'pending' => ''];
-            }
-        }
         $raw = @file_get_contents($url, false, self::githubCtx($cfg['token']));
+        // 302 重定向时 body 为空串：$http_response_header 里有 Location
+        if ($raw === '' || $raw === false) {
+            if (isset($http_response_header) && is_array($http_response_header)) {
+                foreach ($http_response_header as $h) {
+                    if (stripos((string) $h, 'Location:') === 0) {
+                        $url = trim(substr((string) $h, 9));
+                        break;
+                    }
+                }
+            }
+            $raw = @file_get_contents($url, false, self::githubCtx($cfg['token']));
+        }
         if ($raw === false || strlen($raw) > self::MAX_PACK_SIZE) {
             @unlink($rawTmp);
             return ['ok' => false, 'msg' => 'GitHub 下载失败或包超过 60MB', 'version' => null, 'files' => 0, 'pending' => ''];
