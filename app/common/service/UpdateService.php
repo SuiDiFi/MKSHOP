@@ -407,7 +407,7 @@ class UpdateService
         $tag = self::normalizeTag((string) $data['tag_name']);
         $cur = self::currentVersion($root);
         $hasNew = $tag !== '' && ($cur === '' || version_compare($tag, $cur, '>'));
-        return ['ok' => true, 'msg' => '检查完成', 'has_new' => $hasNew, 'tag' => $tag, 'current' => $cur];
+        return ['ok' => true, 'msg' => '检查完成', 'has_new' => $hasNew, 'tag' => $tag, 'tag_ref' => (string) $data['tag_name'], 'current' => $cur];
     }
 
     /**
@@ -431,8 +431,9 @@ class UpdateService
         $rawTmp = "{$root}/runtime/update_tmp_{$stamp}.zip";
         $newZip = "{$root}/runtime/update_new_{$stamp}.zip";
 
-        // 1. 下载 zipball（302 跨域重定向手动跟随，token 显式携带）
-        $url = $api . '/zipball/latest';
+        // 1. 下载 zipball（/zipball/latest 会被重定向到无效的 legacy.zip/latest，必须用真实 tag）
+        $ref = (string) ($chk['tag_ref'] ?? ('v' . $chk['tag']));
+        $url = $api . '/zipball/' . rawurlencode($ref);
         $raw = @file_get_contents($url, false, self::githubCtx($cfg['token']));
         // 302 重定向时 body 为空串：$http_response_header 里有 Location
         if ($raw === '' || $raw === false) {
